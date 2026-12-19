@@ -1,0 +1,1543 @@
+[87214] python3.14@127.0.0.1
+  void Kernel2<cutlass_80_wmma_tensorop_f16_s161616gemm_f16_16x16_64x2_nn_align8>(Params) (8, 24, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 12.0
+
+    NVTX Push/Pop Stack for Thread 87214:
+      <default domain>
+        <0,LLM_GENERATION>
+        <1,DECODE_010>
+    Section: GPU Speed Of Light Throughput
+    ----------------------- ----------- ------------
+    Metric Name             Metric Unit Metric Value
+    ----------------------- ----------- ------------
+    DRAM Frequency                  Ghz        10.96
+    SM Frequency                    Mhz       891.26
+    Elapsed Cycles                cycle       23,186
+    Memory Throughput                 %        53.10
+    DRAM Throughput                   %        53.10
+    Duration                         us        25.66
+    L1/TEX Cache Throughput           %        61.98
+    Waves Per SM                                0.67
+    L2 Cache Throughput               %        29.65
+    SM Active Cycles              cycle    17,864.14
+    Compute (SM) Throughput           %        18.38
+    ----------------------- ----------- ------------
+
+    GPU Throughput Chart
+    Table Name : GPU Throughput
+    ---------------- ----------- ------------
+    Metric Name      Metric Unit Metric Value
+    ---------------- ----------- ------------
+    Memory [%]                 %        53.10
+    Compute (SM) [%]           %        18.38
+    ---------------- ----------- ------------
+
+    GPU Throughput Breakdown
+    Table Name : Compute Throughput Breakdown
+    -------------------------------------------- ----------- ------------
+    Metric Name                                  Metric Unit Metric Value
+    -------------------------------------------- ----------- ------------
+    SM: Pipe Tensor Cycles Active                          %        18.38
+    SM: Inst Executed Pipe Lsu                             %        15.11
+    SM: Inst Executed                                      %        10.01
+    SM: Issue Active                                       %        10.01
+    SM: Mio Pq Read Cycles Active                          %        10.00
+    SM: Mio Pq Write Cycles Active                         %        10.00
+    SM: Pipe Fmaheavy Cycles Active                        %         5.79
+    SM: Mio Inst Issued                                    %         5.69
+    SM: Pipe Aluheavy Cycles Active                        %         5.46
+    SM: Mio2rf Writeback Active                            %         5.30
+    SM: Inst Executed Pipe Adu                             %         1.96
+    SM: Inst Executed Pipe Uniform                         %         1.74
+    SM: Memory Throughput Internal Activity                %         0.79
+    IDC: Request Cycles Active                             %         0.74
+    SM: Pipe Fma Cycles Active                             %         0.54
+    SM: Inst Executed Pipe Cbu Pred On Any                 %         0.02
+    SM: Inst Executed Pipe Ipa                             %            0
+    SM: Inst Executed Pipe Tex                             %            0
+    SM: Inst Executed Pipe Xu                              %            0
+    SM: Instruction Throughput Internal Activity           %            0
+    SM: Pipe Fp64 Cycles Active                            %            0
+    SM: Pipe Tma Cycles Active                             %            0
+    -------------------------------------------- ----------- ------------
+
+    Table Name : Memory Throughput Breakdown
+    -------------------------------------------------------- ----------- ------------
+    Metric Name                                              Metric Unit Metric Value
+    -------------------------------------------------------- ----------- ------------
+    DRAM: Dram Sectors                                                 %        53.10
+    DRAM: Cycles Active                                                %        52.89
+    L1: Data Pipe Lsu Wavefronts                                       %        48.41
+    L2: T Tag Requests                                                 %        29.65
+    GPU: Compute Memory Access Throughput Internal Activity            %        29.64
+    L1: Lsu Writeback Active                                           %        29.20
+    L2: Xbar2lts Cycles Active                                         %        28.55
+    L2: T Sectors                                                      %        28.53
+    L2: D Sectors Fill Device                                          %        26.57
+    L1: M Xbar2l1tex Read Sectors                                      %        24.97
+    L1: M L1tex2xbar Req Cycles Active                                 %        19.75
+    L2: Lts2xbar Cycles Active                                         %        18.51
+    L2: D Sectors                                                      %        16.02
+    L1: Lsuin Requests                                                 %        15.11
+    L1: Data Bank Reads                                                %         9.20
+    L1: Data Bank Writes                                               %         8.07
+    SYSLTS: Xbar2syslts Cycles Active                                  %         0.46
+    SYSLTS: T Sectors                                                  %         0.38
+    GPU: Compute Memory Request Throughput Internal Activity           %         0.34
+    SYSLTS: D Sectors                                                  %         0.16
+    SYSLTS: T Tag Requests                                             %         0.13
+    L1: Texin Sm2tex Req Cycles Active                                 %         0.04
+    SYSLTS: Syslts2xbar Cycles Active                                  %         0.01
+    L1: Data Pipe Tex Wavefronts                                       %            0
+    L1: F Wavefronts                                                   %            0
+    L1: M Xbar2l1tex Read Sectors Mem Dshared                          %            0
+    L1: Tex Writeback Active                                           %            0
+    L1: Tmain Requests                                                 %            0
+    L2: D Atomic Input Cycles Active                                   %            0
+    L2: D Decomp Input Sectors                                         %            0
+    SYSLTS: D Atomic Input Cycles Active                               %            0
+    SYSLTS: D Sectors Fill Sysmem                                      %            0
+    -------------------------------------------------------- ----------- ------------
+
+    OPT   This kernel grid is too small to fill the available resources on this device, resulting in only 0.67 full     
+          waves across all SMs. Look at Launch Statistics for more details.                                             
+
+    Section: Compute Workload Analysis
+    ---------------------- ----------- ------------
+    Metric Name            Metric Unit Metric Value
+    ---------------------- ----------- ------------
+    Executed Ipc Active     inst/cycle         0.51
+    Executed Ipc Elapsed    inst/cycle         0.40
+    Issue Slots Busy                 %        10.01
+    Issued Ipc Active       inst/cycle         0.51
+    Max. Issued Slots Busy           %        11.27
+    SM Busy                          %        18.38
+    ---------------------- ----------- ------------
+
+    Pipe Utilization (Elapsed Cycles)
+    Table Name : Pipe Utilization (% of elapsed cycles)
+    Table Description : Pipeline utilization based on the number of elapsed (all) cycles in the workload. This takes the rates of different instructions executing on the pipeline into account. For an instruction requiring 4 cycles to complete execution, the counter is increased by 1 for 4 cycles. Use this to understand the overall pipeline utilization over the entire workload.
+    ------------ ----------- ------------
+    Metric Name  Metric Unit Metric Value
+    ------------ ----------- ------------
+    Tensor (All)           %        18.38
+    Tensor (FP)            %        18.38
+    ALU                    %         4.97
+    FMA                    %         0.54
+    FP64                   %            0
+    Tensor (INT)           %            0
+    TMA                    %            0
+    ------------ ----------- ------------
+
+    Table Name : Pipe Utilization (% of peak instructions executed over elapsed cycles)
+    Table Description : Pipeline utilization based on the number of executed instructions over elapsed (all) cycles. This does not account for any variation in instruction latencies for this pipeline. For an instruction requiring 4 cycles to complete execution, the counter is increased by 1 only. Use this to understand the composition of instructions/latencies (high-latency, low-rate instructions won't result in peak values).
+    ------------ ----------- ------------
+    Metric Name  Metric Unit Metric Value
+    ------------ ----------- ------------
+    LSU                    %        15.11
+    Tensor (FP)            %         8.95
+    ALU                    %         4.07
+    ADU                    %         1.96
+    Uniform                %         1.74
+    FMA                    %         0.48
+    FMA (FP16)             %         0.09
+    CBU                    %         0.01
+    FP64                   %            0
+    FP64 (DMMA)            %            0
+    FP64 (FP64)            %            0
+    Tensor (INT)           %            0
+    TEX                    %            0
+    TMA                    %            0
+    WorkID/CLC             %            0
+    XU                     %            0
+    ------------ ----------- ------------
+
+    Pipe Utilization (Active Cycles)
+    Table Name : Pipe Utilization (% of active cycles)
+    Table Description : Pipeline utilization based on the number of cycles the pipeline was active. This takes the rates of different instructions executing on the pipeline into account. For an instruction requiring 4 cycles to complete execution, the counter is increased by 1 for 4 cycles. Use this to understand the pipeline utilization for the time it was active.
+    ------------ ----------- ------------
+    Metric Name  Metric Unit Metric Value
+    ------------ ----------- ------------
+    Tensor (All)           %        23.54
+    Tensor (FP)            %        23.54
+    ALU                    %         6.37
+    FMA                    %         0.69
+    FP64                   %            0
+    Tensor (INT)           %            0
+    TMA                    %            0
+    ------------ ----------- ------------
+
+    Table Name : Pipe Utilization (% of peak instructions executed over active cycles)
+    Table Description : Pipeline utilization based on the number of executed instructions over active cycles. This does not account for any variation in instruction latencies for this pipeline. For an instruction requiring 4 cycles to complete execution, the counter is increased by 1 only. Use this to understand the composition of instructions/latencies (high-latency, low-rate instructions won't result in peak values).
+    ------------ ----------- ------------
+    Metric Name  Metric Unit Metric Value
+    ------------ ----------- ------------
+    LSU                    %        19.35
+    Tensor (FP)            %        11.46
+    ALU                    %         5.22
+    ADU                    %         2.51
+    Uniform                %         2.22
+    FMA                    %         0.61
+    FMA (FP16)             %         0.12
+    CBU                    %         0.01
+    FP64                   %            0
+    FP64 (DMMA)            %            0
+    FP64 (FP64)            %            0
+    Tensor (INT)           %            0
+    TEX                    %            0
+    TMA                    %            0
+    WorkID/CLC             %            0
+    XU                     %            0
+    ------------ ----------- ------------
+
+    OPT   Est. Local Speedup: 81.62%                                                                                    
+          All compute pipelines are under-utilized. Either this workload is very small or it doesn't issue enough warps 
+          per scheduler. Check the Launch Statistics and Scheduler Statistics sections for further details.             
+
+    Section: Memory Workload Analysis
+    --------------------------------------- ----------- ------------
+    Metric Name                             Metric Unit Metric Value
+    --------------------------------------- ----------- ------------
+    Local Memory Spilling Requests                                 0
+    Local Memory Spilling Request Overhead            %            0
+    L2 Sector Promotion Misses                        %        74.02
+    Shared Memory Spilling Requests                                0
+    Shared Memory Spilling Request Overhead           %            0
+    Memory Throughput                           Gbyte/s       185.56
+    Mem Busy                                          %        48.41
+    Max Bandwidth                                     %        53.10
+    Instructions Executed                          inst      329,856
+    L1/TEX Hit Rate                                   %        29.45
+    L2 Persisting Size                            Mbyte         6.29
+    L2 Compression Success Rate                       %            0
+    L2 Compression Ratio                                           0
+    L2 Compression Input Sectors                 sector            0
+    L2 Hit Rate                                       %        54.57
+    L2 Sector Misses                             sector      149,597
+    L2 Sector Misses from Promotion              sector      110,736
+    Mem Pipes Busy                                    %        15.11
+    --------------------------------------- ----------- ------------
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                    32
+    Cluster Scheduling Policy                           PolicySpread
+    Cluster Size                                                   0
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                    192
+    Preferred Cluster Size                                         0
+    Registers Per Thread             register/thread              80
+    Shared Memory Configuration Size           Kbyte          102.40
+    Driver Shared Memory Per Block       Kbyte/block            1.02
+    Dynamic Shared Memory Per Block      Kbyte/block           10.50
+    Static Shared Memory Per Block        byte/block               0
+    # SMs                                         SM              36
+    Stack Size                                                 1,024
+    Threads                                   thread           6,144
+    # TPCs                                                        18
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                                0.67
+    Theoretical Occupancy                          %           16.67
+    Achieved Occupancy                             %           10.82
+    -------------------------------- --------------- ---------------
+
+    Table Name : WorkID/CLC Info
+    ----------------------------------- ----------- ------------
+    Metric Name                         Metric Unit Metric Value
+    ----------------------------------- ----------- ------------
+    WorkId/CLC Requests Granted                                0
+    WorkId/CLC Requests Granted                                0
+    WorkId/CLC Requests Granted                                0
+    WorkId/CLC Requests Granted                                0
+    WorkId/CLC Requests Granted as CTAs       block            0
+    WorkId/CLC Requests Granted as CTAs       block            0
+    WorkId/CLC Requests Granted as CTAs       block            0
+    WorkId/CLC Requests Granted as CTAs       block            0
+    WorkId/CLC Requests                                        0
+    WorkId/CLC Requests                                        0
+    WorkId/CLC Requests                                        0
+    WorkId/CLC Requests                                        0
+    ----------------------------------- ----------- ------------
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Max Active Clusters                 cluster            0
+    Max Cluster Size                      block            8
+    Overall GPU Occupancy                     %            0
+    Cluster Occupancy                         %            0
+    Block Limit Barriers                  block           24
+    Block Limit SM                        block           24
+    Block Limit Registers                 block           24
+    Block Limit Shared Mem                block            8
+    Block Limit Warps                     block           48
+    Theoretical Active Warps per SM        warp            8
+    Theoretical Occupancy                     %        16.67
+    Achieved Occupancy                        %        10.82
+    Achieved Active Warps Per SM           warp         5.19
+    Theoretical Warps Per Scheduler        warp            2
+    GPU Maximum Warps Per Scheduler        warp           12
+    ------------------------------- ----------- ------------
+
+    % Occupancy Graphs
+    Table Name : Impact of Varying Register Count Per Thread
+    ------------------------------ --------------- ------------------------------
+    Metric Name                        Metric Unit                   Metric Value
+    ------------------------------ --------------- ------------------------------
+    % Occupancy Per Register Count      %/register     4,112 (16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16)
+    Registers Per Thread           register/thread                             80
+    ------------------------------ --------------- ------------------------------
+
+    Table Name : Impact of Varying Block Size
+    -------------------------- ----------- ------------------------------
+    Metric Name                Metric Unit                   Metric Value
+    -------------------------- ----------- ------------------------------
+    % Occupancy Per Block Size           %     1,942 (16; 16; 16; 33; 33;
+                                              50; 50; 50; 50; 41; 41; 50;
+                                              50; 43; 43; 50; 50; 37; 37;
+                                              41; 41; 45; 45; 50; 50; 27;
+                                              27; 29; 29; 31; 31; 33; 33;
+                                              35; 35; 37; 37; 39; 39; 41;
+                                              41; 43; 43; 45; 45; 47; 47;
+                                             50; 50; 0; 0; 0; 0; 0; 0; 0;
+                                               0; 0; 0; 0; 0; 0; 0; 0; 0)
+    Block Size                                                         32
+    -------------------------- ----------- ------------------------------
+
+    Table Name : Impact of Varying Shared Memory Usage Per Block
+    ------------------------------- ----------- ------------------------------
+    Metric Name                     Metric Unit                   Metric Value
+    ------------------------------- ----------- ------------------------------
+    % Occupancy Per Shared Mem Size     %/Kbyte  1.35 (0.05; 0.05; 0.05; 0.05;
+                                                       0.05; 0.05; 0.05; 0.05;
+                                                       0.05; 0.04; 0.04; 0.04;
+                                                       0.03; 0.03; 0.03; 0.03;
+                                                       0.03; 0.02; 0.02; 0.02;
+                                                       0.02; 0.02; 0.02; 0.02;
+                                                       0.02; 0.02; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                    0.00; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                             0; 0; 0; 0; 0; 0)
+    Shared Memory Per Block         Kbyte/block                          11.52
+    ------------------------------- ----------- ------------------------------
+
+    Table Name : Impact of Varying Block Barriers
+    ----------------------------------- ----------- ------------------------------
+    Metric Name                         Metric Unit                   Metric Value
+    ----------------------------------- ----------- ------------------------------
+    % Occupancy Per Block Barriers Size                144 (16; 16; 16; 16; 12; 8;
+                                                        8; 6; 6; 4; 4; 4; 4; 2; 2;
+                                                        2; 2; 2; 2; 2; 2; 2; 2; 2;
+                                                        2; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                        0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                              0; 0; 0; 0; 0; 0; 0)
+    Block Barrier Count                                                          1
+    ----------------------------------- ----------- ------------------------------
+
+    # Warps Graphs
+    Table Name : Impact of Varying Register Count Per Thread
+    -------------------------- --------------- ------------------------------
+    Metric Name                    Metric Unit                   Metric Value
+    -------------------------- --------------- ------------------------------
+    # Warps Per Register Count                    2,056 (8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                         8; 8; 8; 8; 8; 8; 8)
+    Registers Per Thread       register/thread                             80
+    -------------------------- --------------- ------------------------------
+
+    Table Name : Impact of Varying Block Size
+    ---------------------- ----------- ------------------------------
+    Metric Name            Metric Unit                   Metric Value
+    ---------------------- ----------- ------------------------------
+    Block Size                                                     32
+    # Warps Per Block Size              942 (8; 8; 8; 16; 16; 24; 24;
+                                          24; 24; 20; 20; 24; 24; 21;
+                                          21; 24; 24; 18; 18; 20; 20;
+                                          22; 22; 24; 24; 13; 13; 14;
+                                          14; 15; 15; 16; 16; 17; 17;
+                                          18; 18; 19; 19; 20; 20; 21;
+                                          21; 22; 22; 23; 23; 24; 24;
+                                           0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                 0; 0; 0; 0; 0; 0; 0)
+    ---------------------- ----------- ------------------------------
+
+    Table Name : Impact of Varying Shared Memory Usage Per Block
+    --------------------------- ----------- ------------------------------
+    Metric Name                 Metric Unit                   Metric Value
+    --------------------------- ----------- ------------------------------
+    # Warps Per Shared Mem Size               664 (24; 24; 24; 24; 24; 24;
+                                               24; 24; 24; 22; 20; 18; 16;
+                                               15; 14; 13; 12; 11; 11; 10;
+                                               10; 9; 9; 8; 8; 8; 7; 7; 7;
+                                                6; 6; 6; 6; 6; 5; 5; 5; 5;
+                                                5; 5; 5; 4; 4; 4; 4; 4; 4;
+                                                4; 4; 4; 4; 3; 3; 3; 3; 3;
+                                                3; 3; 3; 3; 3; 3; 3; 3; 3;
+                                                3; 3; 2; 2; 2; 2; 2; 2; 2;
+                                                2; 2; 2; 2; 2; 2; 2; 2; 2;
+                                                2; 2; 2; 2; 2; 2; 2; 2; 2;
+                                                2; 2; 2; 2; 2; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0)
+    Shared Memory Per Block     Kbyte/block                          11.52
+    --------------------------- ----------- ------------------------------
+
+    Table Name : Impact of Varying Block Barriers
+    ------------------------------- ----------- ------------------------------
+    Metric Name                     Metric Unit                   Metric Value
+    ------------------------------- ----------- ------------------------------
+    Block Barrier Count                                                      1
+    # Warps Per Block Barriers Size                72 (8; 8; 8; 8; 6; 4; 4; 3;
+                                                    3; 2; 2; 2; 2; 1; 1; 1; 1;
+                                                    1; 1; 1; 1; 1; 1; 1; 1; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                                0; 0; 0; 0; 0)
+    ------------------------------- ----------- ------------------------------
+
+    Active Clusters
+    Table Name : Impact of Varying Cluster Size
+    --------------- ----------- ------------
+    Metric Name     Metric Unit Metric Value
+    --------------- ----------- ------------
+    Cluster Size                           0
+    Active Clusters                        0
+    --------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 83.33%                                                                                    
+          The 2.00 theoretical warps per scheduler this kernel can issue according to its occupancy are below the       
+          hardware maximum of 12. This kernel's theoretical occupancy (16.7%) is limited by the required amount of      
+          shared memory.                                                                                                
+
+  void Kernel2<cutlass_80_wmma_tensorop_f16_s161616gemm_f16_16x16_64x2_nn_align8>(Params) (8, 6, 16)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 12.0
+
+    NVTX Push/Pop Stack for Thread 87214:
+      <default domain>
+        <0,LLM_GENERATION>
+        <1,DECODE_010>
+    Section: GPU Speed Of Light Throughput
+    ----------------------- ----------- ------------
+    Metric Name             Metric Unit Metric Value
+    ----------------------- ----------- ------------
+    DRAM Frequency                  Ghz        10.97
+    SM Frequency                    Mhz       895.82
+    Elapsed Cycles                cycle       25,604
+    Memory Throughput                 %        52.48
+    DRAM Throughput                   %        48.84
+    Duration                         us        28.26
+    L1/TEX Cache Throughput           %        62.69
+    Waves Per SM                                2.67
+    L2 Cache Throughput               %        29.82
+    SM Active Cycles              cycle    21,189.03
+    Compute (SM) Throughput           %        17.87
+    ----------------------- ----------- ------------
+
+    GPU Throughput Chart
+    Table Name : GPU Throughput
+    ---------------- ----------- ------------
+    Metric Name      Metric Unit Metric Value
+    ---------------- ----------- ------------
+    Memory [%]                 %        52.48
+    Compute (SM) [%]           %        17.87
+    ---------------- ----------- ------------
+
+    GPU Throughput Breakdown
+    Table Name : Compute Throughput Breakdown
+    -------------------------------------------- ----------- ------------
+    Metric Name                                  Metric Unit Metric Value
+    -------------------------------------------- ----------- ------------
+    SM: Inst Executed Pipe Lsu                             %        17.87
+    SM: Pipe Tensor Cycles Active                          %        16.75
+    SM: Inst Executed                                      %        14.85
+    SM: Issue Active                                       %        14.85
+    SM: Mio Pq Read Cycles Active                          %        11.96
+    SM: Mio Pq Write Cycles Active                         %        11.88
+    SM: Pipe Fmaheavy Cycles Active                        %         9.38
+    SM: Pipe Aluheavy Cycles Active                        %         9.17
+    SM: Mio Inst Issued                                    %         7.75
+    SM: Inst Executed Pipe Adu                             %         5.40
+    SM: Mio2rf Writeback Active                            %         5.05
+    SM: Memory Throughput Internal Activity                %         2.87
+    IDC: Request Cycles Active                             %         2.54
+    SM: Inst Executed Pipe Uniform                         %         2.11
+    SM: Pipe Fma Cycles Active                             %         1.05
+    SM: Inst Executed Pipe Cbu Pred On Any                 %         0.08
+    SM: Inst Executed Pipe Ipa                             %            0
+    SM: Inst Executed Pipe Tex                             %            0
+    SM: Inst Executed Pipe Xu                              %            0
+    SM: Instruction Throughput Internal Activity           %            0
+    SM: Pipe Fp64 Cycles Active                            %            0
+    SM: Pipe Tma Cycles Active                             %            0
+    -------------------------------------------- ----------- ------------
+
+    Table Name : Memory Throughput Breakdown
+    -------------------------------------------------------- ----------- ------------
+    Metric Name                                              Metric Unit Metric Value
+    -------------------------------------------------------- ----------- ------------
+    L1: Data Pipe Lsu Wavefronts                                       %        52.48
+    DRAM: Dram Sectors                                                 %        48.84
+    DRAM: Cycles Active                                                %        48.68
+    L2: T Tag Requests                                                 %        29.82
+    GPU: Compute Memory Access Throughput Internal Activity            %        29.72
+    L2: T Sectors                                                      %        29.31
+    L2: Xbar2lts Cycles Active                                         %        28.83
+    L1: Lsu Writeback Active                                           %        27.60
+    L1: M Xbar2l1tex Read Sectors                                      %        26.57
+    L2: D Sectors Fill Device                                          %        24.42
+    L2: Lts2xbar Cycles Active                                         %        19.75
+    L1: Lsuin Requests                                                 %        17.87
+    L1: M L1tex2xbar Req Cycles Active                                 %        17.19
+    L2: D Sectors                                                      %        16.45
+    L1: Data Bank Writes                                               %         9.18
+    L1: Data Bank Reads                                                %         8.93
+    SYSLTS: Xbar2syslts Cycles Active                                  %         0.43
+    GPU: Compute Memory Request Throughput Internal Activity           %         0.38
+    SYSLTS: T Sectors                                                  %         0.35
+    SYSLTS: D Sectors                                                  %         0.14
+    SYSLTS: T Tag Requests                                             %         0.13
+    L1: Texin Sm2tex Req Cycles Active                                 %         0.04
+    SYSLTS: Syslts2xbar Cycles Active                                  %         0.01
+    L1: Data Pipe Tex Wavefronts                                       %            0
+    L1: F Wavefronts                                                   %            0
+    L1: M Xbar2l1tex Read Sectors Mem Dshared                          %            0
+    L1: Tex Writeback Active                                           %            0
+    L1: Tmain Requests                                                 %            0
+    L2: D Atomic Input Cycles Active                                   %            0
+    L2: D Decomp Input Sectors                                         %            0
+    SYSLTS: D Atomic Input Cycles Active                               %            0
+    SYSLTS: D Sectors Fill Sysmem                                      %         0.00
+    -------------------------------------------------------- ----------- ------------
+
+    OPT   This workload exhibits low compute throughput and memory bandwidth utilization relative to the peak           
+          performance of this device. Achieved compute throughput and/or memory bandwidth below 60.0% of peak           
+          typically indicate latency issues. Look at Scheduler Statistics and Warp State Statistics for potential       
+          reasons.                                                                                                      
+
+    Section: Compute Workload Analysis
+    ---------------------- ----------- ------------
+    Metric Name            Metric Unit Metric Value
+    ---------------------- ----------- ------------
+    Executed Ipc Active     inst/cycle         0.71
+    Executed Ipc Elapsed    inst/cycle         0.59
+    Issue Slots Busy                 %        14.85
+    Issued Ipc Active       inst/cycle         0.71
+    Max. Issued Slots Busy           %        16.71
+    SM Busy                          %        16.75
+    ---------------------- ----------- ------------
+
+    Pipe Utilization (Elapsed Cycles)
+    Table Name : Pipe Utilization (% of elapsed cycles)
+    Table Description : Pipeline utilization based on the number of elapsed (all) cycles in the workload. This takes the rates of different instructions executing on the pipeline into account. For an instruction requiring 4 cycles to complete execution, the counter is increased by 1 for 4 cycles. Use this to understand the overall pipeline utilization over the entire workload.
+    ------------ ----------- ------------
+    Metric Name  Metric Unit Metric Value
+    ------------ ----------- ------------
+    Tensor (All)           %        16.75
+    Tensor (FP)            %        16.74
+    ALU                    %         7.92
+    FMA                    %         1.05
+    FP64                   %            0
+    Tensor (INT)           %            0
+    TMA                    %            0
+    ------------ ----------- ------------
+
+    Table Name : Pipe Utilization (% of peak instructions executed over elapsed cycles)
+    Table Description : Pipeline utilization based on the number of executed instructions over elapsed (all) cycles. This does not account for any variation in instruction latencies for this pipeline. For an instruction requiring 4 cycles to complete execution, the counter is increased by 1 only. Use this to understand the composition of instructions/latencies (high-latency, low-rate instructions won't result in peak values).
+    ------------ ----------- ------------
+    Metric Name  Metric Unit Metric Value
+    ------------ ----------- ------------
+    LSU                    %        17.87
+    Tensor (FP)            %         8.09
+    ALU                    %         6.55
+    ADU                    %         5.40
+    Uniform                %         2.11
+    FMA                    %         1.05
+    CBU                    %         0.04
+    FMA (FP16)             %            0
+    FP64                   %            0
+    FP64 (DMMA)            %            0
+    FP64 (FP64)            %            0
+    Tensor (INT)           %            0
+    TEX                    %            0
+    TMA                    %            0
+    WorkID/CLC             %            0
+    XU                     %            0
+    ------------ ----------- ------------
+
+    Pipe Utilization (Active Cycles)
+    Table Name : Pipe Utilization (% of active cycles)
+    Table Description : Pipeline utilization based on the number of cycles the pipeline was active. This takes the rates of different instructions executing on the pipeline into account. For an instruction requiring 4 cycles to complete execution, the counter is increased by 1 for 4 cycles. Use this to understand the pipeline utilization for the time it was active.
+    ------------ ----------- ------------
+    Metric Name  Metric Unit Metric Value
+    ------------ ----------- ------------
+    Tensor (All)           %        20.01
+    Tensor (FP)            %        20.00
+    ALU                    %         9.46
+    FMA                    %         1.25
+    FP64                   %            0
+    Tensor (INT)           %            0
+    TMA                    %            0
+    ------------ ----------- ------------
+
+    Table Name : Pipe Utilization (% of peak instructions executed over active cycles)
+    Table Description : Pipeline utilization based on the number of executed instructions over active cycles. This does not account for any variation in instruction latencies for this pipeline. For an instruction requiring 4 cycles to complete execution, the counter is increased by 1 only. Use this to understand the composition of instructions/latencies (high-latency, low-rate instructions won't result in peak values).
+    ------------ ----------- ------------
+    Metric Name  Metric Unit Metric Value
+    ------------ ----------- ------------
+    LSU                    %        21.34
+    Tensor (FP)            %         9.67
+    ALU                    %         7.83
+    ADU                    %         6.45
+    Uniform                %         2.52
+    FMA                    %         1.26
+    CBU                    %         0.05
+    FMA (FP16)             %            0
+    FP64                   %            0
+    FP64 (DMMA)            %            0
+    FP64 (FP64)            %            0
+    Tensor (INT)           %            0
+    TEX                    %            0
+    TMA                    %            0
+    WorkID/CLC             %            0
+    XU                     %            0
+    ------------ ----------- ------------
+
+    OPT   Est. Local Speedup: 83.25%                                                                                    
+          All compute pipelines are under-utilized. Either this workload is very small or it doesn't issue enough warps 
+          per scheduler. Check the Launch Statistics and Scheduler Statistics sections for further details.             
+
+    Section: Memory Workload Analysis
+    --------------------------------------- ----------- ------------
+    Metric Name                             Metric Unit Metric Value
+    --------------------------------------- ----------- ------------
+    Local Memory Spilling Requests                                 0
+    Local Memory Spilling Request Overhead            %            0
+    L2 Sector Promotion Misses                        %        71.72
+    Shared Memory Spilling Requests                                0
+    Shared Memory Spilling Request Overhead           %            0
+    Memory Throughput                           Gbyte/s       170.93
+    Mem Busy                                          %        52.48
+    Max Bandwidth                                     %        48.84
+    Instructions Executed                          inst      541,440
+    L1/TEX Hit Rate                                   %        17.56
+    L2 Persisting Size                            Mbyte         6.29
+    L2 Compression Success Rate                       %            0
+    L2 Compression Ratio                                           0
+    L2 Compression Input Sectors                 sector            0
+    L2 Hit Rate                                       %        58.55
+    L2 Sector Misses                             sector      154,013
+    L2 Sector Misses from Promotion              sector      110,464
+    Mem Pipes Busy                                    %        17.87
+    --------------------------------------- ----------- ------------
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                    32
+    Cluster Scheduling Policy                           PolicySpread
+    Cluster Size                                                   0
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                    768
+    Preferred Cluster Size                                         0
+    Registers Per Thread             register/thread              80
+    Shared Memory Configuration Size           Kbyte          102.40
+    Driver Shared Memory Per Block       Kbyte/block            1.02
+    Dynamic Shared Memory Per Block      Kbyte/block           10.50
+    Static Shared Memory Per Block        byte/block               0
+    # SMs                                         SM              36
+    Stack Size                                                 1,024
+    Threads                                   thread          24,576
+    # TPCs                                                        18
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                                2.67
+    Theoretical Occupancy                          %           16.67
+    Achieved Occupancy                             %           15.01
+    -------------------------------- --------------- ---------------
+
+    Table Name : WorkID/CLC Info
+    ----------------------------------- ----------- ------------
+    Metric Name                         Metric Unit Metric Value
+    ----------------------------------- ----------- ------------
+    WorkId/CLC Requests Granted                                0
+    WorkId/CLC Requests Granted                                0
+    WorkId/CLC Requests Granted                                0
+    WorkId/CLC Requests Granted                                0
+    WorkId/CLC Requests Granted as CTAs       block            0
+    WorkId/CLC Requests Granted as CTAs       block            0
+    WorkId/CLC Requests Granted as CTAs       block            0
+    WorkId/CLC Requests Granted as CTAs       block            0
+    WorkId/CLC Requests                                        0
+    WorkId/CLC Requests                                        0
+    WorkId/CLC Requests                                        0
+    WorkId/CLC Requests                                        0
+    ----------------------------------- ----------- ------------
+
+    OPT   Est. Speedup: 33.33%                                                                                          
+          A wave of thread blocks is defined as the maximum number of blocks that can be executed in parallel on the    
+          target GPU. The number of blocks in a wave depends on the number of multiprocessors and the theoretical       
+          occupancy of the kernel. This kernel launch results in 2 full waves and a partial wave of 192 thread blocks.  
+          Under the assumption of a uniform execution duration of all thread blocks, this partial wave may account for  
+          up to 33.3% of the total runtime of this kernel. Try launching a grid with no partial wave. The overall       
+          impact of this tail effect also lessens with the number of full waves executed for a grid. See the Hardware   
+          Model (https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#metrics-hw-model) description for     
+          more details on launch configurations.                                                                        
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Max Active Clusters                 cluster            0
+    Max Cluster Size                      block            8
+    Overall GPU Occupancy                     %            0
+    Cluster Occupancy                         %            0
+    Block Limit Barriers                  block           24
+    Block Limit SM                        block           24
+    Block Limit Registers                 block           24
+    Block Limit Shared Mem                block            8
+    Block Limit Warps                     block           48
+    Theoretical Active Warps per SM        warp            8
+    Theoretical Occupancy                     %        16.67
+    Achieved Occupancy                        %        15.01
+    Achieved Active Warps Per SM           warp         7.21
+    Theoretical Warps Per Scheduler        warp            2
+    GPU Maximum Warps Per Scheduler        warp           12
+    ------------------------------- ----------- ------------
+
+    % Occupancy Graphs
+    Table Name : Impact of Varying Register Count Per Thread
+    ------------------------------ --------------- ------------------------------
+    Metric Name                        Metric Unit                   Metric Value
+    ------------------------------ --------------- ------------------------------
+    % Occupancy Per Register Count      %/register     4,112 (16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16)
+    Registers Per Thread           register/thread                             80
+    ------------------------------ --------------- ------------------------------
+
+    Table Name : Impact of Varying Block Size
+    -------------------------- ----------- ------------------------------
+    Metric Name                Metric Unit                   Metric Value
+    -------------------------- ----------- ------------------------------
+    % Occupancy Per Block Size           %     1,942 (16; 16; 16; 33; 33;
+                                              50; 50; 50; 50; 41; 41; 50;
+                                              50; 43; 43; 50; 50; 37; 37;
+                                              41; 41; 45; 45; 50; 50; 27;
+                                              27; 29; 29; 31; 31; 33; 33;
+                                              35; 35; 37; 37; 39; 39; 41;
+                                              41; 43; 43; 45; 45; 47; 47;
+                                             50; 50; 0; 0; 0; 0; 0; 0; 0;
+                                               0; 0; 0; 0; 0; 0; 0; 0; 0)
+    Block Size                                                         32
+    -------------------------- ----------- ------------------------------
+
+    Table Name : Impact of Varying Shared Memory Usage Per Block
+    ------------------------------- ----------- ------------------------------
+    Metric Name                     Metric Unit                   Metric Value
+    ------------------------------- ----------- ------------------------------
+    % Occupancy Per Shared Mem Size     %/Kbyte  1.35 (0.05; 0.05; 0.05; 0.05;
+                                                       0.05; 0.05; 0.05; 0.05;
+                                                       0.05; 0.04; 0.04; 0.04;
+                                                       0.03; 0.03; 0.03; 0.03;
+                                                       0.03; 0.02; 0.02; 0.02;
+                                                       0.02; 0.02; 0.02; 0.02;
+                                                       0.02; 0.02; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                    0.00; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                             0; 0; 0; 0; 0; 0)
+    Shared Memory Per Block         Kbyte/block                          11.52
+    ------------------------------- ----------- ------------------------------
+
+    Table Name : Impact of Varying Block Barriers
+    ----------------------------------- ----------- ------------------------------
+    Metric Name                         Metric Unit                   Metric Value
+    ----------------------------------- ----------- ------------------------------
+    % Occupancy Per Block Barriers Size                144 (16; 16; 16; 16; 12; 8;
+                                                        8; 6; 6; 4; 4; 4; 4; 2; 2;
+                                                        2; 2; 2; 2; 2; 2; 2; 2; 2;
+                                                        2; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                        0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                              0; 0; 0; 0; 0; 0; 0)
+    Block Barrier Count                                                          1
+    ----------------------------------- ----------- ------------------------------
+
+    # Warps Graphs
+    Table Name : Impact of Varying Register Count Per Thread
+    -------------------------- --------------- ------------------------------
+    Metric Name                    Metric Unit                   Metric Value
+    -------------------------- --------------- ------------------------------
+    # Warps Per Register Count                    2,056 (8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                         8; 8; 8; 8; 8; 8; 8)
+    Registers Per Thread       register/thread                             80
+    -------------------------- --------------- ------------------------------
+
+    Table Name : Impact of Varying Block Size
+    ---------------------- ----------- ------------------------------
+    Metric Name            Metric Unit                   Metric Value
+    ---------------------- ----------- ------------------------------
+    Block Size                                                     32
+    # Warps Per Block Size              942 (8; 8; 8; 16; 16; 24; 24;
+                                          24; 24; 20; 20; 24; 24; 21;
+                                          21; 24; 24; 18; 18; 20; 20;
+                                          22; 22; 24; 24; 13; 13; 14;
+                                          14; 15; 15; 16; 16; 17; 17;
+                                          18; 18; 19; 19; 20; 20; 21;
+                                          21; 22; 22; 23; 23; 24; 24;
+                                           0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                 0; 0; 0; 0; 0; 0; 0)
+    ---------------------- ----------- ------------------------------
+
+    Table Name : Impact of Varying Shared Memory Usage Per Block
+    --------------------------- ----------- ------------------------------
+    Metric Name                 Metric Unit                   Metric Value
+    --------------------------- ----------- ------------------------------
+    # Warps Per Shared Mem Size               664 (24; 24; 24; 24; 24; 24;
+                                               24; 24; 24; 22; 20; 18; 16;
+                                               15; 14; 13; 12; 11; 11; 10;
+                                               10; 9; 9; 8; 8; 8; 7; 7; 7;
+                                                6; 6; 6; 6; 6; 5; 5; 5; 5;
+                                                5; 5; 5; 4; 4; 4; 4; 4; 4;
+                                                4; 4; 4; 4; 3; 3; 3; 3; 3;
+                                                3; 3; 3; 3; 3; 3; 3; 3; 3;
+                                                3; 3; 2; 2; 2; 2; 2; 2; 2;
+                                                2; 2; 2; 2; 2; 2; 2; 2; 2;
+                                                2; 2; 2; 2; 2; 2; 2; 2; 2;
+                                                2; 2; 2; 2; 2; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0)
+    Shared Memory Per Block     Kbyte/block                          11.52
+    --------------------------- ----------- ------------------------------
+
+    Table Name : Impact of Varying Block Barriers
+    ------------------------------- ----------- ------------------------------
+    Metric Name                     Metric Unit                   Metric Value
+    ------------------------------- ----------- ------------------------------
+    Block Barrier Count                                                      1
+    # Warps Per Block Barriers Size                72 (8; 8; 8; 8; 6; 4; 4; 3;
+                                                    3; 2; 2; 2; 2; 1; 1; 1; 1;
+                                                    1; 1; 1; 1; 1; 1; 1; 1; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                                0; 0; 0; 0; 0)
+    ------------------------------- ----------- ------------------------------
+
+    Active Clusters
+    Table Name : Impact of Varying Cluster Size
+    --------------- ----------- ------------
+    Metric Name     Metric Unit Metric Value
+    --------------- ----------- ------------
+    Cluster Size                           0
+    Active Clusters                        0
+    --------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 83.33%                                                                                    
+          The 2.00 theoretical warps per scheduler this kernel can issue according to its occupancy are below the       
+          hardware maximum of 12. This kernel's theoretical occupancy (16.7%) is limited by the required amount of      
+          shared memory.                                                                                                
+
+  void Kernel2<cutlass_80_wmma_tensorop_f16_s161616gemm_f16_16x16_64x2_nn_align8>(Params) (8, 24, 1)x(32, 1, 1), Context 1, Stream 7, Device 0, CC 12.0
+
+    NVTX Push/Pop Stack for Thread 87214:
+      <default domain>
+        <0,LLM_GENERATION>
+        <1,DECODE_010>
+    Section: GPU Speed Of Light Throughput
+    ----------------------- ----------- ------------
+    Metric Name             Metric Unit Metric Value
+    ----------------------- ----------- ------------
+    DRAM Frequency                  Ghz        10.95
+    SM Frequency                    Mhz       897.31
+    Elapsed Cycles                cycle       24,472
+    Memory Throughput                 %        50.33
+    DRAM Throughput                   %        50.33
+    Duration                         us        27.04
+    L1/TEX Cache Throughput           %        60.69
+    Waves Per SM                                0.67
+    L2 Cache Throughput               %        28.08
+    SM Active Cycles              cycle    18,234.17
+    Compute (SM) Throughput           %        17.33
+    ----------------------- ----------- ------------
+
+    GPU Throughput Chart
+    Table Name : GPU Throughput
+    ---------------- ----------- ------------
+    Metric Name      Metric Unit Metric Value
+    ---------------- ----------- ------------
+    Memory [%]                 %        50.33
+    Compute (SM) [%]           %        17.33
+    ---------------- ----------- ------------
+
+    GPU Throughput Breakdown
+    Table Name : Compute Throughput Breakdown
+    -------------------------------------------- ----------- ------------
+    Metric Name                                  Metric Unit Metric Value
+    -------------------------------------------- ----------- ------------
+    SM: Pipe Tensor Cycles Active                          %        17.33
+    SM: Inst Executed Pipe Lsu                             %        14.24
+    SM: Inst Executed                                      %         9.44
+    SM: Issue Active                                       %         9.44
+    SM: Mio Pq Read Cycles Active                          %         9.43
+    SM: Mio Pq Write Cycles Active                         %         9.43
+    SM: Pipe Fmaheavy Cycles Active                        %         5.46
+    SM: Mio Inst Issued                                    %         5.36
+    SM: Pipe Aluheavy Cycles Active                        %         5.15
+    SM: Mio2rf Writeback Active                            %         4.97
+    SM: Inst Executed Pipe Adu                             %         1.84
+    SM: Inst Executed Pipe Uniform                         %         1.64
+    SM: Memory Throughput Internal Activity                %         0.75
+    IDC: Request Cycles Active                             %         0.70
+    SM: Pipe Fma Cycles Active                             %         0.51
+    SM: Inst Executed Pipe Cbu Pred On Any                 %         0.02
+    SM: Inst Executed Pipe Ipa                             %            0
+    SM: Inst Executed Pipe Tex                             %            0
+    SM: Inst Executed Pipe Xu                              %            0
+    SM: Instruction Throughput Internal Activity           %            0
+    SM: Pipe Fp64 Cycles Active                            %            0
+    SM: Pipe Tma Cycles Active                             %            0
+    -------------------------------------------- ----------- ------------
+
+    Table Name : Memory Throughput Breakdown
+    -------------------------------------------------------- ----------- ------------
+    Metric Name                                              Metric Unit Metric Value
+    -------------------------------------------------------- ----------- ------------
+    DRAM: Dram Sectors                                                 %        50.33
+    DRAM: Cycles Active                                                %        50.24
+    L1: Data Pipe Lsu Wavefronts                                       %        45.61
+    L2: T Tag Requests                                                 %        28.08
+    GPU: Compute Memory Access Throughput Internal Activity            %        27.95
+    L1: Lsu Writeback Active                                           %        27.52
+    L2: T Sectors                                                      %        27.16
+    L2: Xbar2lts Cycles Active                                         %        27.16
+    L2: D Sectors Fill Device                                          %        25.16
+    L1: M Xbar2l1tex Read Sectors                                      %        23.39
+    L1: M L1tex2xbar Req Cycles Active                                 %        18.48
+    L2: Lts2xbar Cycles Active                                         %        17.43
+    L2: D Sectors                                                      %        15.15
+    L1: Lsuin Requests                                                 %        14.24
+    L1: Data Bank Reads                                                %         8.67
+    L1: Data Bank Writes                                               %         7.60
+    SYSLTS: Xbar2syslts Cycles Active                                  %         0.45
+    GPU: Compute Memory Request Throughput Internal Activity           %         0.39
+    SYSLTS: T Sectors                                                  %         0.36
+    SYSLTS: D Sectors                                                  %         0.15
+    SYSLTS: T Tag Requests                                             %         0.13
+    L1: Texin Sm2tex Req Cycles Active                                 %         0.04
+    SYSLTS: Syslts2xbar Cycles Active                                  %         0.01
+    L1: Data Pipe Tex Wavefronts                                       %            0
+    L1: F Wavefronts                                                   %            0
+    L1: M Xbar2l1tex Read Sectors Mem Dshared                          %            0
+    L1: Tex Writeback Active                                           %            0
+    L1: Tmain Requests                                                 %            0
+    L2: D Atomic Input Cycles Active                                   %            0
+    L2: D Decomp Input Sectors                                         %            0
+    SYSLTS: D Atomic Input Cycles Active                               %            0
+    SYSLTS: D Sectors Fill Sysmem                                      %         0.00
+    -------------------------------------------------------- ----------- ------------
+
+    OPT   This kernel grid is too small to fill the available resources on this device, resulting in only 0.67 full     
+          waves across all SMs. Look at Launch Statistics for more details.                                             
+
+    Section: Compute Workload Analysis
+    ---------------------- ----------- ------------
+    Metric Name            Metric Unit Metric Value
+    ---------------------- ----------- ------------
+    Executed Ipc Active     inst/cycle         0.50
+    Executed Ipc Elapsed    inst/cycle         0.38
+    Issue Slots Busy                 %         9.44
+    Issued Ipc Active       inst/cycle         0.50
+    Max. Issued Slots Busy           %        10.62
+    SM Busy                          %        17.33
+    ---------------------- ----------- ------------
+
+    Pipe Utilization (Elapsed Cycles)
+    Table Name : Pipe Utilization (% of elapsed cycles)
+    Table Description : Pipeline utilization based on the number of elapsed (all) cycles in the workload. This takes the rates of different instructions executing on the pipeline into account. For an instruction requiring 4 cycles to complete execution, the counter is increased by 1 for 4 cycles. Use this to understand the overall pipeline utilization over the entire workload.
+    ------------ ----------- ------------
+    Metric Name  Metric Unit Metric Value
+    ------------ ----------- ------------
+    Tensor (All)           %        17.33
+    Tensor (FP)            %        17.32
+    ALU                    %         4.69
+    FMA                    %         0.51
+    FP64                   %            0
+    Tensor (INT)           %            0
+    TMA                    %            0
+    ------------ ----------- ------------
+
+    Table Name : Pipe Utilization (% of peak instructions executed over elapsed cycles)
+    Table Description : Pipeline utilization based on the number of executed instructions over elapsed (all) cycles. This does not account for any variation in instruction latencies for this pipeline. For an instruction requiring 4 cycles to complete execution, the counter is increased by 1 only. Use this to understand the composition of instructions/latencies (high-latency, low-rate instructions won't result in peak values).
+    ------------ ----------- ------------
+    Metric Name  Metric Unit Metric Value
+    ------------ ----------- ------------
+    LSU                    %        14.24
+    Tensor (FP)            %         8.44
+    ALU                    %         3.84
+    ADU                    %         1.84
+    Uniform                %         1.64
+    FMA                    %         0.45
+    FMA (FP16)             %         0.09
+    CBU                    %         0.01
+    FP64                   %            0
+    FP64 (DMMA)            %            0
+    FP64 (FP64)            %            0
+    Tensor (INT)           %            0
+    TEX                    %            0
+    TMA                    %            0
+    WorkID/CLC             %            0
+    XU                     %            0
+    ------------ ----------- ------------
+
+    Pipe Utilization (Active Cycles)
+    Table Name : Pipe Utilization (% of active cycles)
+    Table Description : Pipeline utilization based on the number of cycles the pipeline was active. This takes the rates of different instructions executing on the pipeline into account. For an instruction requiring 4 cycles to complete execution, the counter is increased by 1 for 4 cycles. Use this to understand the pipeline utilization for the time it was active.
+    ------------ ----------- ------------
+    Metric Name  Metric Unit Metric Value
+    ------------ ----------- ------------
+    Tensor (All)           %        23.06
+    Tensor (FP)            %        23.05
+    ALU                    %         6.24
+    FMA                    %         0.67
+    FP64                   %            0
+    Tensor (INT)           %            0
+    TMA                    %            0
+    ------------ ----------- ------------
+
+    Table Name : Pipe Utilization (% of peak instructions executed over active cycles)
+    Table Description : Pipeline utilization based on the number of executed instructions over active cycles. This does not account for any variation in instruction latencies for this pipeline. For an instruction requiring 4 cycles to complete execution, the counter is increased by 1 only. Use this to understand the composition of instructions/latencies (high-latency, low-rate instructions won't result in peak values).
+    ------------ ----------- ------------
+    Metric Name  Metric Unit Metric Value
+    ------------ ----------- ------------
+    LSU                    %        18.95
+    Tensor (FP)            %        11.23
+    ALU                    %         5.11
+    ADU                    %         2.45
+    Uniform                %         2.18
+    FMA                    %         0.60
+    FMA (FP16)             %         0.12
+    CBU                    %         0.01
+    FP64                   %            0
+    FP64 (DMMA)            %            0
+    FP64 (FP64)            %            0
+    Tensor (INT)           %            0
+    TEX                    %            0
+    TMA                    %            0
+    WorkID/CLC             %            0
+    XU                     %            0
+    ------------ ----------- ------------
+
+    OPT   Est. Local Speedup: 82.67%                                                                                    
+          All compute pipelines are under-utilized. Either this workload is very small or it doesn't issue enough warps 
+          per scheduler. Check the Launch Statistics and Scheduler Statistics sections for further details.             
+
+    Section: Memory Workload Analysis
+    --------------------------------------- ----------- ------------
+    Metric Name                             Metric Unit Metric Value
+    --------------------------------------- ----------- ------------
+    Local Memory Spilling Requests                                 0
+    Local Memory Spilling Request Overhead            %            0
+    L2 Sector Promotion Misses                        %        74.02
+    Shared Memory Spilling Requests                                0
+    Shared Memory Spilling Request Overhead           %            0
+    Memory Throughput                           Gbyte/s       176.11
+    Mem Busy                                          %        45.61
+    Max Bandwidth                                     %        50.33
+    Instructions Executed                          inst      329,856
+    L1/TEX Hit Rate                                   %        31.18
+    L2 Persisting Size                            Mbyte         6.29
+    L2 Compression Success Rate                       %            0
+    L2 Compression Ratio                                           0
+    L2 Compression Input Sectors                 sector            0
+    L2 Hit Rate                                       %        52.26
+    L2 Sector Misses                             sector      149,597
+    L2 Sector Misses from Promotion              sector      110,736
+    Mem Pipes Busy                                    %        14.24
+    --------------------------------------- ----------- ------------
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                    32
+    Cluster Scheduling Policy                           PolicySpread
+    Cluster Size                                                   0
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                    192
+    Preferred Cluster Size                                         0
+    Registers Per Thread             register/thread              80
+    Shared Memory Configuration Size           Kbyte          102.40
+    Driver Shared Memory Per Block       Kbyte/block            1.02
+    Dynamic Shared Memory Per Block      Kbyte/block           10.50
+    Static Shared Memory Per Block        byte/block               0
+    # SMs                                         SM              36
+    Stack Size                                                 1,024
+    Threads                                   thread           6,144
+    # TPCs                                                        18
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                                0.67
+    Theoretical Occupancy                          %           16.67
+    Achieved Occupancy                             %           10.81
+    -------------------------------- --------------- ---------------
+
+    Table Name : WorkID/CLC Info
+    ----------------------------------- ----------- ------------
+    Metric Name                         Metric Unit Metric Value
+    ----------------------------------- ----------- ------------
+    WorkId/CLC Requests Granted                                0
+    WorkId/CLC Requests Granted                                0
+    WorkId/CLC Requests Granted                                0
+    WorkId/CLC Requests Granted                                0
+    WorkId/CLC Requests Granted as CTAs       block            0
+    WorkId/CLC Requests Granted as CTAs       block            0
+    WorkId/CLC Requests Granted as CTAs       block            0
+    WorkId/CLC Requests Granted as CTAs       block            0
+    WorkId/CLC Requests                                        0
+    WorkId/CLC Requests                                        0
+    WorkId/CLC Requests                                        0
+    WorkId/CLC Requests                                        0
+    ----------------------------------- ----------- ------------
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Max Active Clusters                 cluster            0
+    Max Cluster Size                      block            8
+    Overall GPU Occupancy                     %            0
+    Cluster Occupancy                         %            0
+    Block Limit Barriers                  block           24
+    Block Limit SM                        block           24
+    Block Limit Registers                 block           24
+    Block Limit Shared Mem                block            8
+    Block Limit Warps                     block           48
+    Theoretical Active Warps per SM        warp            8
+    Theoretical Occupancy                     %        16.67
+    Achieved Occupancy                        %        10.81
+    Achieved Active Warps Per SM           warp         5.19
+    Theoretical Warps Per Scheduler        warp            2
+    GPU Maximum Warps Per Scheduler        warp           12
+    ------------------------------- ----------- ------------
+
+    % Occupancy Graphs
+    Table Name : Impact of Varying Register Count Per Thread
+    ------------------------------ --------------- ------------------------------
+    Metric Name                        Metric Unit                   Metric Value
+    ------------------------------ --------------- ------------------------------
+    % Occupancy Per Register Count      %/register     4,112 (16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16;
+                                                      16; 16; 16; 16; 16; 16; 16)
+    Registers Per Thread           register/thread                             80
+    ------------------------------ --------------- ------------------------------
+
+    Table Name : Impact of Varying Block Size
+    -------------------------- ----------- ------------------------------
+    Metric Name                Metric Unit                   Metric Value
+    -------------------------- ----------- ------------------------------
+    % Occupancy Per Block Size           %     1,942 (16; 16; 16; 33; 33;
+                                              50; 50; 50; 50; 41; 41; 50;
+                                              50; 43; 43; 50; 50; 37; 37;
+                                              41; 41; 45; 45; 50; 50; 27;
+                                              27; 29; 29; 31; 31; 33; 33;
+                                              35; 35; 37; 37; 39; 39; 41;
+                                              41; 43; 43; 45; 45; 47; 47;
+                                             50; 50; 0; 0; 0; 0; 0; 0; 0;
+                                               0; 0; 0; 0; 0; 0; 0; 0; 0)
+    Block Size                                                         32
+    -------------------------- ----------- ------------------------------
+
+    Table Name : Impact of Varying Shared Memory Usage Per Block
+    ------------------------------- ----------- ------------------------------
+    Metric Name                     Metric Unit                   Metric Value
+    ------------------------------- ----------- ------------------------------
+    % Occupancy Per Shared Mem Size     %/Kbyte  1.35 (0.05; 0.05; 0.05; 0.05;
+                                                       0.05; 0.05; 0.05; 0.05;
+                                                       0.05; 0.04; 0.04; 0.04;
+                                                       0.03; 0.03; 0.03; 0.03;
+                                                       0.03; 0.02; 0.02; 0.02;
+                                                       0.02; 0.02; 0.02; 0.02;
+                                                       0.02; 0.02; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.01;
+                                                       0.01; 0.01; 0.01; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                       0.00; 0.00; 0.00; 0.00;
+                                                    0.00; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                             0; 0; 0; 0; 0; 0)
+    Shared Memory Per Block         Kbyte/block                          11.52
+    ------------------------------- ----------- ------------------------------
+
+    Table Name : Impact of Varying Block Barriers
+    ----------------------------------- ----------- ------------------------------
+    Metric Name                         Metric Unit                   Metric Value
+    ----------------------------------- ----------- ------------------------------
+    % Occupancy Per Block Barriers Size                144 (16; 16; 16; 16; 12; 8;
+                                                        8; 6; 6; 4; 4; 4; 4; 2; 2;
+                                                        2; 2; 2; 2; 2; 2; 2; 2; 2;
+                                                        2; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                        0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                              0; 0; 0; 0; 0; 0; 0)
+    Block Barrier Count                                                          1
+    ----------------------------------- ----------- ------------------------------
+
+    # Warps Graphs
+    Table Name : Impact of Varying Register Count Per Thread
+    -------------------------- --------------- ------------------------------
+    Metric Name                    Metric Unit                   Metric Value
+    -------------------------- --------------- ------------------------------
+    # Warps Per Register Count                    2,056 (8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                   8; 8; 8; 8; 8; 8; 8; 8; 8;
+                                                         8; 8; 8; 8; 8; 8; 8)
+    Registers Per Thread       register/thread                             80
+    -------------------------- --------------- ------------------------------
+
+    Table Name : Impact of Varying Block Size
+    ---------------------- ----------- ------------------------------
+    Metric Name            Metric Unit                   Metric Value
+    ---------------------- ----------- ------------------------------
+    Block Size                                                     32
+    # Warps Per Block Size              942 (8; 8; 8; 16; 16; 24; 24;
+                                          24; 24; 20; 20; 24; 24; 21;
+                                          21; 24; 24; 18; 18; 20; 20;
+                                          22; 22; 24; 24; 13; 13; 14;
+                                          14; 15; 15; 16; 16; 17; 17;
+                                          18; 18; 19; 19; 20; 20; 21;
+                                          21; 22; 22; 23; 23; 24; 24;
+                                           0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                 0; 0; 0; 0; 0; 0; 0)
+    ---------------------- ----------- ------------------------------
+
+    Table Name : Impact of Varying Shared Memory Usage Per Block
+    --------------------------- ----------- ------------------------------
+    Metric Name                 Metric Unit                   Metric Value
+    --------------------------- ----------- ------------------------------
+    # Warps Per Shared Mem Size               664 (24; 24; 24; 24; 24; 24;
+                                               24; 24; 24; 22; 20; 18; 16;
+                                               15; 14; 13; 12; 11; 11; 10;
+                                               10; 9; 9; 8; 8; 8; 7; 7; 7;
+                                                6; 6; 6; 6; 6; 5; 5; 5; 5;
+                                                5; 5; 5; 4; 4; 4; 4; 4; 4;
+                                                4; 4; 4; 4; 3; 3; 3; 3; 3;
+                                                3; 3; 3; 3; 3; 3; 3; 3; 3;
+                                                3; 3; 2; 2; 2; 2; 2; 2; 2;
+                                                2; 2; 2; 2; 2; 2; 2; 2; 2;
+                                                2; 2; 2; 2; 2; 2; 2; 2; 2;
+                                                2; 2; 2; 2; 2; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                0; 0; 0; 0; 0; 0; 0; 0; 0)
+    Shared Memory Per Block     Kbyte/block                          11.52
+    --------------------------- ----------- ------------------------------
+
+    Table Name : Impact of Varying Block Barriers
+    ------------------------------- ----------- ------------------------------
+    Metric Name                     Metric Unit                   Metric Value
+    ------------------------------- ----------- ------------------------------
+    Block Barrier Count                                                      1
+    # Warps Per Block Barriers Size                72 (8; 8; 8; 8; 6; 4; 4; 3;
+                                                    3; 2; 2; 2; 2; 1; 1; 1; 1;
+                                                    1; 1; 1; 1; 1; 1; 1; 1; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                    0; 0; 0; 0; 0; 0; 0; 0; 0;
+                                                                0; 0; 0; 0; 0)
+    ------------------------------- ----------- ------------------------------
+
+    Active Clusters
+    Table Name : Impact of Varying Cluster Size
+    --------------- ----------- ------------
+    Metric Name     Metric Unit Metric Value
+    --------------- ----------- ------------
+    Cluster Size                           0
+    Active Clusters                        0
+    --------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 83.33%                                                                                    
+          The 2.00 theoretical warps per scheduler this kernel can issue according to its occupancy are below the       
+          hardware maximum of 12. This kernel's theoretical occupancy (16.7%) is limited by the required amount of      
+          shared memory.                                                                                                
+

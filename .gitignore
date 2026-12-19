@@ -1,0 +1,32 @@
+# Raw profiler captures are withheld on purpose. They record environment
+# variables (which can include login tokens), email addresses, computer names
+# and network addresses. Never commit them. See PROVENANCE.md.
+*.nsys-rep
+*.sqlite
+*.ncu-rep
+*.nsys-rep.*
+*.sqlite-*
+*.ncu-rep.*
+*.qdstrm
+
+# Output of new runs
+runs/
+
+# Python and Jupyter
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Model weights
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key

@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use this code or data, please cite the technical report below."
+title: "Code and data for: Performance Characterization and Optimization of Large Language Model Inference"
+type: software
+version: "1.0"
+date-released: 2026-12-19
+license: MIT
+authors:
+  - family-names: Mehraban
+    given-names: Arash
+    orcid: "https://orcid.org/0000-0003-3287-9235"
+url: "https://arashmehraban.org/gpu-performance/llm-inference-performance/"
+repository-code: "https://github.com/ArashMehraban/llm-inference-performance"
+keywords:
+  - LLM inference
+  - Ray Serve
+  - PyTorch
+  - dynamic batching
+  - GPU profiling
+  - Nsight Systems
+  - Nsight Compute
+preferred-citation:
+  type: report
+  title: "Performance Characterization and Optimization of Large Language Model Inference: From Ray Serve Scheduling to GPU Microarchitecture"
+  authors:
+    - family-names: Mehraban
+      given-names: Arash
+      orcid: "https://orcid.org/0000-0003-3287-9235"
+  version: "1.0"
+  date-released: 2026-12-16
+  year: 2026
+  month: 12
+  url: "https://arashmehraban.org/gpu-performance/llm-inference-performance/"
+  notes: "Independent experimental technical report. Not peer-reviewed."
