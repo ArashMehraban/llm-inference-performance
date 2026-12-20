@@ -200,7 +200,7 @@ A 3B pilot yields five sequences of 127 decode intervals each. Intervals within 
 \topic{Next experiments}
 The command \cmd{bash scripts/delta topology --gpus 2} reserves two GPUs for a hardware probe. Use 4 or 8 only when the wider topology is needed. This command launches no model workers. Future replica and tensor-parallel studies must separately control total request volume, offered concurrency, precision and host placement.
 
-\note{\textbf{Rebuild the guide.} From \cmd{study-ii/docs}, run\par
+\note{\textbf{Rebuild the guide.} From \cmd{study-ii/docs/setup}, run\par
 \cmd{latexmk -pdf -halt-on-error Study\_II\_Setup.tex}.\par
 The source is self-contained. Script links target the main branch of the \href{\repo/tree/main/study-ii}{Study II repository directory}.}
 \end{document}

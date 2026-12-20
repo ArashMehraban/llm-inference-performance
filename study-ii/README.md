@@ -1,6 +1,7 @@
 # Study II · Multi-GPU LLM inference on NCSA Delta
 
-[Setup guide (PDF)](docs/Study_II_Setup.pdf) · [LaTeX source](docs/Study_II_Setup.tex) · [Launcher](scripts/delta)
+[Setup guide (PDF)](docs/setup/Study_II_Setup.pdf) · [LaTeX source](docs/setup/Study_II_Setup.tex) · [Launcher](scripts/delta)
+[Performance report (PDF)](docs/performance/Study_II_Performance.pdf) · [LaTeX source](docs/performance/Study_II_Performance.tex)
 
 The first milestone is a single-A100 Qwen3-8B reference. Multi-GPU commands currently probe topology only. No multi-GPU performance results are claimed.
 
@@ -39,8 +40,10 @@ Use status, history, wait or fetch with a numeric job ID where applicable. Local
 
 ```bash
 OMP_NUM_THREADS=1 PYTHONPATH=src python -m unittest discover -s tests -v
-cd docs
+cd docs/setup
 latexmk -pdf -interaction=nonstopmode -halt-on-error Study_II_Setup.tex
+cd ../performance
+latexmk -pdf -interaction=nonstopmode -halt-on-error Study_II_Performance.tex
 ```
 
 The CPU tests need PyTorch and Transformers with Qwen3 support. Keep generated logs, local account settings, model files and cluster inventories private. The model is obtained separately under its upstream terms.

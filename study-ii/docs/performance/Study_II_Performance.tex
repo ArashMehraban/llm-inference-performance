@@ -1,0 +1,178 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,booktabs,tabularx,xcolor,fancyhdr,listings}
+\usepackage[margin=0.92in,headheight=16pt,footskip=30pt]{geometry}
+\definecolor{ink}{HTML}{16304A}
+\definecolor{sea}{HTML}{006D70}
+\definecolor{wash}{HTML}{EFF5F6}
+\usepackage[colorlinks,urlcolor=sea,linkcolor=sea,pdftitle={Study II | Performance characterization},pdfauthor={Arash Mehraban}]{hyperref}
+\newcommand{\repo}{https://github.com/ArashMehraban/llm-inference-performance}
+\newcommand{\code}[2]{\href{\repo/blob/main/study-ii/#1}{\texttt{#2}}}
+\newcommand{\topic}[1]{\par\medskip{\color{sea}\sffamily\bfseries\large #1}\par\smallskip}
+\newcommand{\titleline}[2]{{\sffamily\bfseries\color{sea}#1}\par{\sffamily\bfseries\color{ink}\LARGE #2}\par\medskip}
+\newcommand{\cmd}[1]{\texttt{#1}}
+\newcommand{\note}[1]{\par\medskip\noindent\colorbox{wash}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\strut #1\strut}}\par}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.19}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{ink}STUDY II\quad /\quad GPU PERFORMANCE}
+\fancyhead[R]{\small\sffamily\color{sea}NCSA DELTA\quad /\quad ANALYSIS}
+\fancyfoot[L]{\small\sffamily Arash Mehraban\quad /\quad December 2026}
+\fancyfoot[R]{\small\sffamily\thepage}
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{wash},columns=fullflexible,
+keepspaces=true,showstringspaces=false,breaklines=true,frame=single,rulecolor=\color{wash},
+framesep=5pt,xleftmargin=6pt,xrightmargin=6pt,upquote=true}
+\usepackage{textcomp}
+\usepackage{tikz}
+\begin{document}
+\titleline{01\quad /\quad ANALYTICAL PLAN}{Performance characterization and scalability}
+{\Large\sffamily Qwen3-8B inference on NVIDIA A100}\par
+Arash Mehraban, Ph.D.\quad /\quad 20 December 2026\quad /\quad Working draft
+
+\topic{Research question}
+How much of the cost of generating a token can be amortized across independent requests before the KV cache, kernel execution or communication limits throughput? A controlled one-GPU study precedes any claim about replica or tensor-parallel scaling. This draft records predictions before analyzing the pilot. Section 5 adds the measured 3B pilot after the analytical predictions. Experiment 3C remains prospective.
+
+\topic{Reference machine and model}
+The target host class has eight A100 GPUs. Each pilot or sweep worker requests one A100-SXM4-40GB. The inspection found 108 SMs, compute capability 8.0 and 39.494 GiB visible to PyTorch. Treat the assigned CPU set and host as run-level variables. Other jobs can share a node.
+
+\begin{tabularx}{\linewidth}{@{}Xrr@{}}
+\toprule Quantity & Symbol & Value \\ \midrule
+Decoder layers & $L$ & 36 \\
+Hidden width and FFN width & $h,m$ & 4,096 / 12,288 \\
+Query heads and KV heads & $H_q,H_{kv}$ & 32 / 8 \\
+Head width and KV projection width & $d,k$ & 128 / 1,024 \\
+Vocabulary & $V$ & 151,936 \\
+Stored parameters & $N$ & 8,190,735,360 \\
+BF16 bytes per element & $b$ & 2 \\
+\bottomrule
+\end{tabularx}
+
+For a batch of $B$ sequences, each with $P$ input tokens and $T$ new tokens, prefill processes all input positions. The first output is selected from the last prompt position. Each subsequent call consumes the previous output and selects the next one. Exactly $T-1$ decode calls are required.
+
+\note{\textbf{Reproducibility.} The \href{https://huggingface.co/Qwen/Qwen3-8B}{Qwen3-8B checkpoint} is pinned to\par
+\cmd{b968826d9c46dd6066d109eabc6255188de91218}.\par
+The \href{\repo/blob/main/study-ii/docs/setup/Study_II_Setup.pdf}{companion setup guide} covers storage, environment, hardware validation and the original functional test.}
+
+\newpage
+\titleline{02\quad /\quad COMPUTATIONAL MODEL}{Which weights does a decode step read?}
+\topic{Dense projections}
+Count a fused multiply-add as two FLOPs. Query and output maps each have $h^2$ weights. The key and value maps each have $hk$ weights. The gated feed-forward block contains three maps with $hm$ weights each. Across the transformer blocks the dense weight count is
+\[
+ W=L(2h^2+2hk+3hm)=6{,}945{,}767{,}424.
+\]
+The vocabulary projection contributes $U=hV=622{,}329{,}856$ weights. The input embedding is a lookup, so the model does not stream the entire input embedding table for each decode step. Under a one-read assumption, dense BF16 traffic is $b(W+U)=15.136$ GB per batch step. The full parameter footprint is $bN=16.381$ GB. These quantities answer different questions.
+
+\topic{Prefill}
+The manual implementation requests logits for the final position only. For ideal triangular causal attention, the number of query--key pairs per head is $P(P+1)/2$. Dot products and weighted value sums each contribute approximately $2d$ FLOPs per pair. The resulting leading-order work is
+\[
+ F_{\mathrm{prefill}}\simeq 2BPW+2BU+2BLhP(P+1).
+\]
+This counts useful operations. Kernel tiling and masking can increase executed work. Normalization, rotary embeddings, activation functions, softmax and token selection are omitted.
+
+\topic{Decode and cache}
+Let $S$ include the newly appended position. Grouped-query attention shares each KV head among four query heads. The attention arithmetic still spans all query heads.
+\[
+ F_{\mathrm{step}}\simeq 2B(W+U)+4BLhS,\qquad
+ M_{\mathrm{KV}}=2bLBSk.
+\]
+Each stored position adds 144 KiB per sequence. After the final prediction the cache contains $P+T-1$ positions. At $(B,P,T)=(1,128,128)$ that is 35.859375 MiB. At batch 64 it is 2.241 GiB.
+
+\note{\textbf{Memory accounting.} Logical cache size excludes temporary tensors, cache reallocation, unused allocator blocks and CUDA context memory. Record peak allocated and reserved bytes separately.}
+
+\newpage
+\titleline{03\quad /\quad ROOFLINE}{Predictions for batched decoding}
+Use a dense BF16 peak of $C=312$ TFLOP/s and HBM bandwidth $D=1{,}555$ GB/s for the 40 GB SXM A100. These are nominal specifications from the \href{https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/nvidia-ampere-architecture-whitepaper.pdf}{NVIDIA A100 architecture white paper}. No structured sparsity multiplier is applied. Decimal GB is used for bandwidth.
+
+\topic{A deliberately optimistic model}
+Allow one read of each dense weight per step and approximately one pass over the logical key and value arrays. Write traffic, dynamic cache copies, temporary activations and launch overhead are omitted. The following expressions are conditional predictions under those assumptions.
+\[
+ Q=b(W+U)+2bLBSk,\quad I=F_{\mathrm{step}}/Q,
+ \qquad R_{\mathrm{batch}}=B\min\left(\frac{C}{F_{\mathrm{step}}},\frac{D}{Q}\right).
+\]
+$R_{\mathrm{batch}}$ counts aggregate output tokens per second in decode only. It excludes prefill. For the 128/128 workload the attention lengths span 129 through 255, with midpoint 192.
+
+\begin{center}
+\begin{tabular}{@{}rrr@{}}
+\toprule
+Batch & Intensity (FLOP/byte) & Model rate (tokens/s) \\ \midrule
+1 & 1.01 & 102.5 \\
+2 & 2.01 & 204.7 \\
+4 & 4.00 & 407.9 \\
+8 & 7.94 & 809.8 \\
+16 & 15.65 & 1,596.0 \\
+32 & 30.42 & 3,101.8 \\
+64 & 57.59 & 5,872.0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{What would change the interpretation?}
+The dense machine balance is $C/D\simeq200.6$ FLOP/byte. Even batch 64 falls below it in this model. A throughput plateau within the sweep would not establish a transition to compute saturation. Inspect memory traffic, kernel utilization, CPU launch gaps and cache copies before attributing a bottleneck.
+
+\note{The pilot's whole-checkpoint effective bandwidth uses $bN$. To compare with this page, recompute the proxy using $b(W+U)$. Neither proxy directly measures HBM transactions.}
+
+\newpage
+\titleline{04\quad /\quad EXPERIMENTAL DESIGN}{Three sweeps and one common anchor}
+The 3B pilot checks an unpadded, single-sequence manual loop against greedy Hugging Face generation. Each 3C worker loads one model. The three workers can run on separate nodes. There is no inter-worker communication.
+
+\begin{tabularx}{\linewidth}{@{}lXr@{}}
+\toprule Axis & Values, with the other dimensions fixed & Cases \\ \midrule
+Batch & $B=1,2,4,8,16,32,64$ at $P=T=128$ & 7 \\
+Prompt & $P=256,512,1024,2048,4096,8192$ at $B=1,T=128$ & 6 \\
+Output & $T=64,256,512,1024,2048$ at $B=1,P=128$ & 5 \\
+\bottomrule
+\end{tabularx}
+
+The batch worker owns the common $(1,128,128)$ anchor. This saves two repeats of the same configuration but leaves worker and host effects confounded with sweep membership. Repeat the anchor per host in a later controlled study if comparing small differences.
+
+\topic{Measurements and checks}
+Use synthetic token IDs with seed 42. Pin BF16 and the SDPA interface. Check every generated token against the reference and verify logical KV bytes. Run two warm-ups and five measured trials per configuration. The 90 measured full generations are accompanied by separate single-token calls for host TTFT.
+
+Let $t$ be synchronized generation wall time in seconds, and $d_j$ the CUDA event interval for decode step $j$. Report aggregate throughput $BT/t$ and mean inter-token time $\sum_{j=1}^{T-1}d_j/(T-1)$. Prefill includes first-token selection. Event intervals include possible stream starvation. Plot step latency against $S=P+j$, retaining trial identity. Report medians and ranges across trials. Five repetitions do not support a stable tail percentile.
+
+\topic{Results to collect}
+Record per-run host and affinity, exact revision, software versions, memory peaks, prefill, TTFT, TPOT, throughput and incomplete cases. Distinguish a missing result from a zero measurement. Investigate any mismatch before comparing rates. Preserve failed and out-of-memory cases in the coverage summary.
+
+\note{\textbf{Scaling extension.} For fixed global work report $S(p)=t(1)/t(p)$ and $E(p)=S(p)/p$. For fixed work per replica compare aggregate and per-GPU throughput at matched request lengths. Report tensor-parallel communication separately from replica scaling.}
+
+\newpage
+\titleline{05\quad /\quad EXPERIMENT 3B}{Single-A100 pilot results}
+All 128 greedy IDs matched the reference. The final cache held exactly 37,601,280 bytes across 255 positions. The first manual call took 15.307 s after loading. Across five warm trials the median was 4.345 s for 128 new tokens, or 29.46 tokens/s. This batch-one result excludes request queuing, tokenization and model loading.
+
+\begin{center}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Trial & TTFT & Prefill & TPOT & First 32 & Last 32 \\
+\midrule
+1 & 36.864 & 36.475 & 33.925 & 33.942 & 33.827 \\
+2 & 36.570 & 36.609 & 33.997 & 33.916 & 33.973 \\
+3 & 36.377 & 36.899 & 33.917 & 33.961 & 33.913 \\
+4 & 36.444 & 36.445 & 33.916 & 33.971 & 33.868 \\
+5 & 36.252 & 36.244 & 33.999 & 34.111 & 34.086 \\
+\bottomrule
+\end{tabular}\par
+{\small All values in ms. First and last columns of intervals are window means.}
+\end{center}
+\topic{Decode latency versus cache length}
+\begin{center}
+\begin{tikzpicture}[x=0.102cm,y=1.18cm,font=\sffamily\footnotesize]
+\foreach \y in {33,34,35,36}{
+\draw[ink!15] (128,\y) -- (256,\y);
+\node[left] at (128,\y) {\y};}
+\foreach \x in {129,160,192,224,255}{
+\node[below] at (\x,32.9) {\x};}
+\node at (192,32.2) {Cached positions including the current token};
+\node[rotate=90] at (117,34.5) {Time (ms)};
+\path[fill=sea,opacity=.58] (129,33.68864) circle[radius=0.7pt] (130,33.71325) circle[radius=0.7pt] (131,33.74560) circle[radius=0.7pt] (132,34.05959) circle[radius=0.7pt] (133,33.80195) circle[radius=0.7pt] (134,33.84403) circle[radius=0.7pt] (135,33.73331) circle[radius=0.7pt] (136,33.72666) circle[radius=0.7pt] (137,33.85821) circle[radius=0.7pt] (138,34.00739) circle[radius=0.7pt] (139,33.83366) circle[radius=0.7pt] (140,34.11200) circle[radius=0.7pt] (141,33.84237) circle[radius=0.7pt] (142,33.75200) circle[radius=0.7pt] (143,33.93568) circle[radius=0.7pt] (144,35.82470) circle[radius=0.7pt] (145,34.52410) circle[radius=0.7pt] (146,34.39367) circle[radius=0.7pt] (147,33.73930) circle[radius=0.7pt] (148,33.60566) circle[radius=0.7pt] (149,33.66986) circle[radius=0.7pt] (150,33.90803) circle[radius=0.7pt] (151,33.66887) circle[radius=0.7pt] (152,33.67443) circle[radius=0.7pt] (153,34.38816) circle[radius=0.7pt] (154,33.99555) circle[radius=0.7pt] (155,33.64083) circle[radius=0.7pt] (156,33.69504) circle[radius=0.7pt] (157,34.43216) circle[radius=0.7pt] (158,33.56074) circle[radius=0.7pt] (159,33.59936) circle[radius=0.7pt] (160,34.15459) circle[radius=0.7pt] (161,33.67882) circle[radius=0.7pt] (162,34.01117) circle[radius=0.7pt] (163,33.76045) circle[radius=0.7pt] (164,33.63984) circle[radius=0.7pt] (165,34.20048) circle[radius=0.7pt] (166,33.74506) circle[radius=0.7pt] (167,33.81616) circle[radius=0.7pt] (168,34.04745) circle[radius=0.7pt] (169,33.80250) circle[radius=0.7pt] (170,33.64483) circle[radius=0.7pt] (171,33.98870) circle[radius=0.7pt] (172,33.90701) circle[radius=0.7pt] (173,34.41174) circle[radius=0.7pt] (174,33.75088) circle[radius=0.7pt] (175,33.84480) circle[radius=0.7pt] (176,34.10637) circle[radius=0.7pt] (177,33.92160) circle[radius=0.7pt] (178,33.69059) circle[radius=0.7pt] (179,33.49984) circle[radius=0.7pt] (180,34.12711) circle[radius=0.7pt] (181,33.98490) circle[radius=0.7pt] (182,33.74176) circle[radius=0.7pt] (183,33.88323) circle[radius=0.7pt] (184,34.12989) circle[radius=0.7pt] (185,33.57367) circle[radius=0.7pt] (186,33.72202) circle[radius=0.7pt] (187,34.10378) circle[radius=0.7pt] (188,34.41059) circle[radius=0.7pt] (189,34.58704) circle[radius=0.7pt] (190,34.15113) circle[radius=0.7pt] (191,34.41645) circle[radius=0.7pt] (192,34.13907) circle[radius=0.7pt] (193,34.06179) circle[radius=0.7pt] (194,34.64391) circle[radius=0.7pt] (195,34.34615) circle[radius=0.7pt] (196,34.30070) circle[radius=0.7pt] (197,34.42057) circle[radius=0.7pt] (198,34.56726) circle[radius=0.7pt] (199,34.17735) circle[radius=0.7pt] (200,34.12320) circle[radius=0.7pt] (201,34.84109) circle[radius=0.7pt] (202,33.91351) circle[radius=0.7pt] (203,33.72227) circle[radius=0.7pt] (204,33.82512) circle[radius=0.7pt] (205,33.66122) circle[radius=0.7pt] (206,34.35200) circle[radius=0.7pt] (207,33.59370) circle[radius=0.7pt] (208,33.58089) circle[radius=0.7pt] (209,33.96970) circle[radius=0.7pt] (210,33.82800) circle[radius=0.7pt] (211,33.51984) circle[radius=0.7pt] (212,33.81069) circle[radius=0.7pt] (213,33.86263) circle[radius=0.7pt] (214,33.93306) circle[radius=0.7pt] (215,33.55238) circle[radius=0.7pt] (216,33.99165) circle[radius=0.7pt] (217,34.27277) circle[radius=0.7pt] (218,33.68000) circle[radius=0.7pt] (219,33.65654) circle[radius=0.7pt] (220,33.86451) circle[radius=0.7pt] (221,33.87053) circle[radius=0.7pt] (222,33.75303) circle[radius=0.7pt] (223,33.68358) circle[radius=0.7pt] (224,33.90099) circle[radius=0.7pt] (225,33.95920) circle[radius=0.7pt] (226,33.85475) circle[radius=0.7pt] (227,33.67699) circle[radius=0.7pt] (228,33.64461) circle[radius=0.7pt] (229,34.09398) circle[radius=0.7pt] (230,33.71280) circle[radius=0.7pt] (231,33.70201) circle[radius=0.7pt] (232,34.22134) circle[radius=0.7pt] (233,33.62083) circle[radius=0.7pt] (234,33.63533) circle[radius=0.7pt] (235,34.03341) circle[radius=0.7pt] (236,34.07338) circle[radius=0.7pt] (237,33.53376) circle[radius=0.7pt] (238,33.55907) circle[radius=0.7pt] (239,34.07299) circle[radius=0.7pt] (240,33.98768) circle[radius=0.7pt] (241,33.60550) circle[radius=0.7pt] (242,33.96557) circle[radius=0.7pt] (243,33.69907) circle[radius=0.7pt] (244,33.99619) circle[radius=0.7pt] (245,33.60867) circle[radius=0.7pt] (246,33.53651) circle[radius=0.7pt] (247,34.08953) circle[radius=0.7pt] (248,33.99712) circle[radius=0.7pt] (249,33.71590) circle[radius=0.7pt] (250,33.67811) circle[radius=0.7pt] (251,34.08480) circle[radius=0.7pt] (252,33.73114) circle[radius=0.7pt] (253,33.78394) circle[radius=0.7pt] (254,34.04861) circle[radius=0.7pt] (255,33.64246) circle[radius=0.7pt];
+\path[fill=orange,opacity=.58] (129,33.98771) circle[radius=0.7pt] (130,33.81261) circle[radius=0.7pt] (131,34.05098) circle[radius=0.7pt] (132,33.71629) circle[radius=0.7pt] (133,34.00656) circle[radius=0.7pt] (134,34.17219) circle[radius=0.7pt] (135,33.79584) circle[radius=0.7pt] (136,33.87245) circle[radius=0.7pt] (137,34.19827) circle[radius=0.7pt] (138,33.82144) circle[radius=0.7pt] (139,33.90742) circle[radius=0.7pt] (140,33.79091) circle[radius=0.7pt] (141,33.76490) circle[radius=0.7pt] (142,34.22342) circle[radius=0.7pt] (143,33.93517) circle[radius=0.7pt] (144,33.87008) circle[radius=0.7pt] (145,33.90419) circle[radius=0.7pt] (146,33.87440) circle[radius=0.7pt] (147,34.36029) circle[radius=0.7pt] (148,33.75082) circle[radius=0.7pt] (149,34.14640) circle[radius=0.7pt] (150,33.51629) circle[radius=0.7pt] (151,33.70371) circle[radius=0.7pt] (152,33.83280) circle[radius=0.7pt] (153,33.90762) circle[radius=0.7pt] (154,33.73760) circle[radius=0.7pt] (155,33.72646) circle[radius=0.7pt] (156,34.27274) circle[radius=0.7pt] (157,33.92109) circle[radius=0.7pt] (158,34.09453) circle[radius=0.7pt] (159,33.81686) circle[radius=0.7pt] (160,33.82115) circle[radius=0.7pt] (161,34.12301) circle[radius=0.7pt] (162,33.88198) circle[radius=0.7pt] (163,33.82954) circle[radius=0.7pt] (164,34.67625) circle[radius=0.7pt] (165,34.28301) circle[radius=0.7pt] (166,34.33926) circle[radius=0.7pt] (167,34.70528) circle[radius=0.7pt] (168,34.37270) circle[radius=0.7pt] (169,34.34499) circle[radius=0.7pt] (170,34.23539) circle[radius=0.7pt] (171,34.34714) circle[radius=0.7pt] (172,34.33770) circle[radius=0.7pt] (173,34.24813) circle[radius=0.7pt] (174,34.63037) circle[radius=0.7pt] (175,34.78275) circle[radius=0.7pt] (176,34.17440) circle[radius=0.7pt] (177,33.51466) circle[radius=0.7pt] (178,34.30986) circle[radius=0.7pt] (179,33.66323) circle[radius=0.7pt] (180,33.79085) circle[radius=0.7pt] (181,33.90563) circle[radius=0.7pt] (182,33.61894) circle[radius=0.7pt] (183,33.63411) circle[radius=0.7pt] (184,33.99744) circle[radius=0.7pt] (185,33.95174) circle[radius=0.7pt] (186,33.71299) circle[radius=0.7pt] (187,33.61798) circle[radius=0.7pt] (188,33.98797) circle[radius=0.7pt] (189,33.65296) circle[radius=0.7pt] (190,33.63110) circle[radius=0.7pt] (191,34.06099) circle[radius=0.7pt] (192,34.05894) circle[radius=0.7pt] (193,33.58259) circle[radius=0.7pt] (194,33.68784) circle[radius=0.7pt] (195,34.04378) circle[radius=0.7pt] (196,33.95571) circle[radius=0.7pt] (197,33.94563) circle[radius=0.7pt] (198,33.99395) circle[radius=0.7pt] (199,34.60695) circle[radius=0.7pt] (200,33.75686) circle[radius=0.7pt] (201,33.75526) circle[radius=0.7pt] (202,34.02912) circle[radius=0.7pt] (203,33.85597) circle[radius=0.7pt] (204,33.84099) circle[radius=0.7pt] (205,33.90781) circle[radius=0.7pt] (206,33.93578) circle[radius=0.7pt] (207,34.28643) circle[radius=0.7pt] (208,34.24205) circle[radius=0.7pt] (209,34.97606) circle[radius=0.7pt] (210,34.64438) circle[radius=0.7pt] (211,34.36918) circle[radius=0.7pt] (212,34.36282) circle[radius=0.7pt] (213,34.37213) circle[radius=0.7pt] (214,33.68733) circle[radius=0.7pt] (215,33.69165) circle[radius=0.7pt] (216,33.83568) circle[radius=0.7pt] (217,34.02855) circle[radius=0.7pt] (218,33.71687) circle[radius=0.7pt] (219,33.74006) circle[radius=0.7pt] (220,34.16144) circle[radius=0.7pt] (221,33.97027) circle[radius=0.7pt] (222,33.82134) circle[radius=0.7pt] (223,33.91402) circle[radius=0.7pt] (224,34.03763) circle[radius=0.7pt] (225,34.03930) circle[radius=0.7pt] (226,33.66899) circle[radius=0.7pt] (227,33.75645) circle[radius=0.7pt] (228,34.14698) circle[radius=0.7pt] (229,33.81709) circle[radius=0.7pt] (230,33.75069) circle[radius=0.7pt] (231,33.88774) circle[radius=0.7pt] (232,34.12151) circle[radius=0.7pt] (233,33.79808) circle[radius=0.7pt] (234,33.78358) circle[radius=0.7pt] (235,34.10592) circle[radius=0.7pt] (236,33.73917) circle[radius=0.7pt] (237,33.67962) circle[radius=0.7pt] (238,33.92333) circle[radius=0.7pt] (239,34.45421) circle[radius=0.7pt] (240,33.76154) circle[radius=0.7pt] (241,33.70512) circle[radius=0.7pt] (242,34.16016) circle[radius=0.7pt] (243,34.17872) circle[radius=0.7pt] (244,34.29331) circle[radius=0.7pt] (245,34.19946) circle[radius=0.7pt] (246,34.57728) circle[radius=0.7pt] (247,34.59801) circle[radius=0.7pt] (248,33.92089) circle[radius=0.7pt] (249,33.78090) circle[radius=0.7pt] (250,34.08649) circle[radius=0.7pt] (251,34.16803) circle[radius=0.7pt] (252,33.67043) circle[radius=0.7pt] (253,33.69210) circle[radius=0.7pt] (254,34.15527) circle[radius=0.7pt] (255,33.47350) circle[radius=0.7pt];
+\path[fill=blue,opacity=.58] (129,33.74160) circle[radius=0.7pt] (130,33.88541) circle[radius=0.7pt] (131,34.17088) circle[radius=0.7pt] (132,33.80093) circle[radius=0.7pt] (133,33.70522) circle[radius=0.7pt] (134,34.34077) circle[radius=0.7pt] (135,33.90118) circle[radius=0.7pt] (136,33.87754) circle[radius=0.7pt] (137,34.08112) circle[radius=0.7pt] (138,33.77222) circle[radius=0.7pt] (139,33.80147) circle[radius=0.7pt] (140,34.23529) circle[radius=0.7pt] (141,33.87994) circle[radius=0.7pt] (142,33.86845) circle[radius=0.7pt] (143,34.12787) circle[radius=0.7pt] (144,33.80445) circle[radius=0.7pt] (145,33.83683) circle[radius=0.7pt] (146,34.27363) circle[radius=0.7pt] (147,33.70422) circle[radius=0.7pt] (148,33.88624) circle[radius=0.7pt] (149,34.05990) circle[radius=0.7pt] (150,34.12889) circle[radius=0.7pt] (151,34.64893) circle[radius=0.7pt] (152,34.34243) circle[radius=0.7pt] (153,34.30560) circle[radius=0.7pt] (154,34.00394) circle[radius=0.7pt] (155,33.87821) circle[radius=0.7pt] (156,33.68467) circle[radius=0.7pt] (157,33.70685) circle[radius=0.7pt] (158,33.94045) circle[radius=0.7pt] (159,33.71258) circle[radius=0.7pt] (160,33.65846) circle[radius=0.7pt] (161,33.96608) circle[radius=0.7pt] (162,34.01155) circle[radius=0.7pt] (163,33.55190) circle[radius=0.7pt] (164,33.64522) circle[radius=0.7pt] (165,33.90432) circle[radius=0.7pt] (166,34.23178) circle[radius=0.7pt] (167,34.34678) circle[radius=0.7pt] (168,33.83683) circle[radius=0.7pt] (169,33.82480) circle[radius=0.7pt] (170,33.93481) circle[radius=0.7pt] (171,34.57142) circle[radius=0.7pt] (172,33.78381) circle[radius=0.7pt] (173,33.64841) circle[radius=0.7pt] (174,33.88870) circle[radius=0.7pt] (175,33.88038) circle[radius=0.7pt] (176,33.62835) circle[radius=0.7pt] (177,33.59866) circle[radius=0.7pt] (178,33.79847) circle[radius=0.7pt] (179,33.74928) circle[radius=0.7pt] (180,33.84928) circle[radius=0.7pt] (181,34.78851) circle[radius=0.7pt] (182,33.59386) circle[radius=0.7pt] (183,33.60349) circle[radius=0.7pt] (184,34.20678) circle[radius=0.7pt] (185,34.38618) circle[radius=0.7pt] (186,34.07696) circle[radius=0.7pt] (187,34.15993) circle[radius=0.7pt] (188,34.55722) circle[radius=0.7pt] (189,33.69530) circle[radius=0.7pt] (190,33.62585) circle[radius=0.7pt] (191,33.89328) circle[radius=0.7pt] (192,34.92183) circle[radius=0.7pt] (193,33.72672) circle[radius=0.7pt] (194,33.56627) circle[radius=0.7pt] (195,33.77712) circle[radius=0.7pt] (196,33.92435) circle[radius=0.7pt] (197,33.99062) circle[radius=0.7pt] (198,33.71392) circle[radius=0.7pt] (199,33.81558) circle[radius=0.7pt] (200,34.22288) circle[radius=0.7pt] (201,33.61066) circle[radius=0.7pt] (202,33.74474) circle[radius=0.7pt] (203,34.35526) circle[radius=0.7pt] (204,33.63574) circle[radius=0.7pt] (205,33.31910) circle[radius=0.7pt] (206,33.88960) circle[radius=0.7pt] (207,33.55482) circle[radius=0.7pt] (208,33.55245) circle[radius=0.7pt] (209,34.02989) circle[radius=0.7pt] (210,33.80730) circle[radius=0.7pt] (211,33.55210) circle[radius=0.7pt] (212,33.82829) circle[radius=0.7pt] (213,33.90493) circle[radius=0.7pt] (214,33.77990) circle[radius=0.7pt] (215,34.10486) circle[radius=0.7pt] (216,34.69533) circle[radius=0.7pt] (217,33.49862) circle[radius=0.7pt] (218,33.63635) circle[radius=0.7pt] (219,33.87466) circle[radius=0.7pt] (220,34.04726) circle[radius=0.7pt] (221,33.63574) circle[radius=0.7pt] (222,33.66311) circle[radius=0.7pt] (223,33.90595) circle[radius=0.7pt] (224,33.62695) circle[radius=0.7pt] (225,33.60880) circle[radius=0.7pt] (226,33.94662) circle[radius=0.7pt] (227,33.99162) circle[radius=0.7pt] (228,33.95642) circle[radius=0.7pt] (229,33.90826) circle[radius=0.7pt] (230,33.82077) circle[radius=0.7pt] (231,34.04717) circle[radius=0.7pt] (232,34.13872) circle[radius=0.7pt] (233,33.68771) circle[radius=0.7pt] (234,33.67882) circle[radius=0.7pt] (235,33.69171) circle[radius=0.7pt] (236,33.81603) circle[radius=0.7pt] (237,33.75117) circle[radius=0.7pt] (238,33.97101) circle[radius=0.7pt] (239,34.13354) circle[radius=0.7pt] (240,33.78934) circle[radius=0.7pt] (241,33.59821) circle[radius=0.7pt] (242,33.80320) circle[radius=0.7pt] (243,34.00903) circle[radius=0.7pt] (244,33.67488) circle[radius=0.7pt] (245,33.62947) circle[radius=0.7pt] (246,35.25079) circle[radius=0.7pt] (247,34.01917) circle[radius=0.7pt] (248,34.38166) circle[radius=0.7pt] (249,33.75558) circle[radius=0.7pt] (250,33.64861) circle[radius=0.7pt] (251,34.09357) circle[radius=0.7pt] (252,34.44723) circle[radius=0.7pt] (253,33.74176) circle[radius=0.7pt] (254,33.70080) circle[radius=0.7pt] (255,33.90957) circle[radius=0.7pt];
+\path[fill=purple,opacity=.58] (129,33.98982) circle[radius=0.7pt] (130,34.04627) circle[radius=0.7pt] (131,33.77050) circle[radius=0.7pt] (132,33.78342) circle[radius=0.7pt] (133,34.23347) circle[radius=0.7pt] (134,33.88294) circle[radius=0.7pt] (135,33.86509) circle[radius=0.7pt] (136,34.27888) circle[radius=0.7pt] (137,33.88595) circle[radius=0.7pt] (138,33.84944) circle[radius=0.7pt] (139,34.29786) circle[radius=0.7pt] (140,34.04323) circle[radius=0.7pt] (141,33.94771) circle[radius=0.7pt] (142,34.23862) circle[radius=0.7pt] (143,33.95590) circle[radius=0.7pt] (144,33.98611) circle[radius=0.7pt] (145,34.41814) circle[radius=0.7pt] (146,34.08490) circle[radius=0.7pt] (147,33.58730) circle[radius=0.7pt] (148,34.09603) circle[radius=0.7pt] (149,33.71321) circle[radius=0.7pt] (150,33.67968) circle[radius=0.7pt] (151,34.12320) circle[radius=0.7pt] (152,33.74525) circle[radius=0.7pt] (153,33.83926) circle[radius=0.7pt] (154,33.92544) circle[radius=0.7pt] (155,34.21881) circle[radius=0.7pt] (156,33.86019) circle[radius=0.7pt] (157,33.68045) circle[radius=0.7pt] (158,34.44147) circle[radius=0.7pt] (159,33.82320) circle[radius=0.7pt] (160,33.77571) circle[radius=0.7pt] (161,34.22304) circle[radius=0.7pt] (162,33.77987) circle[radius=0.7pt] (163,33.91261) circle[radius=0.7pt] (164,34.44880) circle[radius=0.7pt] (165,33.70701) circle[radius=0.7pt] (166,33.70816) circle[radius=0.7pt] (167,34.14483) circle[radius=0.7pt] (168,33.87216) circle[radius=0.7pt] (169,33.78294) circle[radius=0.7pt] (170,33.99638) circle[radius=0.7pt] (171,34.14144) circle[radius=0.7pt] (172,33.74301) circle[radius=0.7pt] (173,33.83113) circle[radius=0.7pt] (174,34.05114) circle[radius=0.7pt] (175,33.89267) circle[radius=0.7pt] (176,33.81190) circle[radius=0.7pt] (177,34.32781) circle[radius=0.7pt] (178,33.85789) circle[radius=0.7pt] (179,33.51290) circle[radius=0.7pt] (180,33.64829) circle[radius=0.7pt] (181,34.18429) circle[radius=0.7pt] (182,33.64381) circle[radius=0.7pt] (183,34.46531) circle[radius=0.7pt] (184,34.09978) circle[radius=0.7pt] (185,33.68867) circle[radius=0.7pt] (186,33.85091) circle[radius=0.7pt] (187,33.95795) circle[radius=0.7pt] (188,33.61661) circle[radius=0.7pt] (189,33.68368) circle[radius=0.7pt] (190,34.01613) circle[radius=0.7pt] (191,33.59661) circle[radius=0.7pt] (192,33.60643) circle[radius=0.7pt] (193,33.90896) circle[radius=0.7pt] (194,34.40656) circle[radius=0.7pt] (195,33.62960) circle[radius=0.7pt] (196,33.62838) circle[radius=0.7pt] (197,33.85949) circle[radius=0.7pt] (198,34.34055) circle[radius=0.7pt] (199,33.91341) circle[radius=0.7pt] (200,33.81360) circle[radius=0.7pt] (201,34.15546) circle[radius=0.7pt] (202,33.77510) circle[radius=0.7pt] (203,33.76323) circle[radius=0.7pt] (204,33.86515) circle[radius=0.7pt] (205,33.87853) circle[radius=0.7pt] (206,33.56838) circle[radius=0.7pt] (207,33.66982) circle[radius=0.7pt] (208,34.24851) circle[radius=0.7pt] (209,33.57798) circle[radius=0.7pt] (210,33.75882) circle[radius=0.7pt] (211,34.39853) circle[radius=0.7pt] (212,34.63037) circle[radius=0.7pt] (213,34.33539) circle[radius=0.7pt] (214,34.67126) circle[radius=0.7pt] (215,33.57213) circle[radius=0.7pt] (216,33.59168) circle[radius=0.7pt] (217,33.98624) circle[radius=0.7pt] (218,33.81786) circle[radius=0.7pt] (219,33.58314) circle[radius=0.7pt] (220,33.63587) circle[radius=0.7pt] (221,34.10067) circle[radius=0.7pt] (222,33.75130) circle[radius=0.7pt] (223,33.80080) circle[radius=0.7pt] (224,33.84576) circle[radius=0.7pt] (225,34.33315) circle[radius=0.7pt] (226,33.93206) circle[radius=0.7pt] (227,33.71754) circle[radius=0.7pt] (228,33.59546) circle[radius=0.7pt] (229,34.07184) circle[radius=0.7pt] (230,34.08339) circle[radius=0.7pt] (231,33.88928) circle[radius=0.7pt] (232,33.62522) circle[radius=0.7pt] (233,33.80746) circle[radius=0.7pt] (234,33.58854) circle[radius=0.7pt] (235,33.54074) circle[radius=0.7pt] (236,34.07181) circle[radius=0.7pt] (237,33.62899) circle[radius=0.7pt] (238,33.59370) circle[radius=0.7pt] (239,33.92077) circle[radius=0.7pt] (240,33.88992) circle[radius=0.7pt] (241,34.01143) circle[radius=0.7pt] (242,33.71581) circle[radius=0.7pt] (243,33.75997) circle[radius=0.7pt] (244,34.13370) circle[radius=0.7pt] (245,33.76717) circle[radius=0.7pt] (246,33.67782) circle[radius=0.7pt] (247,34.12899) circle[radius=0.7pt] (248,34.88854) circle[radius=0.7pt] (249,33.78880) circle[radius=0.7pt] (250,33.68851) circle[radius=0.7pt] (251,33.92602) circle[radius=0.7pt] (252,34.11005) circle[radius=0.7pt] (253,34.03251) circle[radius=0.7pt] (254,33.52400) circle[radius=0.7pt] (255,33.49485) circle[radius=0.7pt];
+\path[fill=ink,opacity=.58] (129,33.93235) circle[radius=0.7pt] (130,33.77626) circle[radius=0.7pt] (131,33.60170) circle[radius=0.7pt] (132,33.77472) circle[radius=0.7pt] (133,33.89898) circle[radius=0.7pt] (134,34.75626) circle[radius=0.7pt] (135,33.72838) circle[radius=0.7pt] (136,33.57123) circle[radius=0.7pt] (137,33.77737) circle[radius=0.7pt] (138,33.81145) circle[radius=0.7pt] (139,33.79795) circle[radius=0.7pt] (140,34.13145) circle[radius=0.7pt] (141,34.10502) circle[radius=0.7pt] (142,34.30352) circle[radius=0.7pt] (143,33.82365) circle[radius=0.7pt] (144,33.72496) circle[radius=0.7pt] (145,33.90762) circle[radius=0.7pt] (146,34.22669) circle[radius=0.7pt] (147,34.01101) circle[radius=0.7pt] (148,35.00707) circle[radius=0.7pt] (149,34.19798) circle[radius=0.7pt] (150,34.24531) circle[radius=0.7pt] (151,34.42905) circle[radius=0.7pt] (152,34.59837) circle[radius=0.7pt] (153,34.14310) circle[radius=0.7pt] (154,34.09155) circle[radius=0.7pt] (155,35.06755) circle[radius=0.7pt] (156,34.16931) circle[radius=0.7pt] (157,34.54637) circle[radius=0.7pt] (158,34.08301) circle[radius=0.7pt] (159,34.19802) circle[radius=0.7pt] (160,34.12182) circle[radius=0.7pt] (161,33.77373) circle[radius=0.7pt] (162,34.14758) circle[radius=0.7pt] (163,34.03593) circle[radius=0.7pt] (164,34.02995) circle[radius=0.7pt] (165,33.98349) circle[radius=0.7pt] (166,33.73680) circle[radius=0.7pt] (167,33.73421) circle[radius=0.7pt] (168,34.03891) circle[radius=0.7pt] (169,33.93005) circle[radius=0.7pt] (170,33.77782) circle[radius=0.7pt] (171,34.06515) circle[radius=0.7pt] (172,34.23411) circle[radius=0.7pt] (173,33.96550) circle[radius=0.7pt] (174,34.41526) circle[radius=0.7pt] (175,34.06487) circle[radius=0.7pt] (176,33.70890) circle[radius=0.7pt] (177,33.60759) circle[radius=0.7pt] (178,33.87043) circle[radius=0.7pt] (179,33.70464) circle[radius=0.7pt] (180,33.90742) circle[radius=0.7pt] (181,33.92976) circle[radius=0.7pt] (182,34.03091) circle[radius=0.7pt] (183,33.77443) circle[radius=0.7pt] (184,33.77315) circle[radius=0.7pt] (185,33.89363) circle[radius=0.7pt] (186,33.77331) circle[radius=0.7pt] (187,34.07232) circle[radius=0.7pt] (188,33.95462) circle[radius=0.7pt] (189,33.67469) circle[radius=0.7pt] (190,34.14291) circle[radius=0.7pt] (191,34.17981) circle[radius=0.7pt] (192,33.78502) circle[radius=0.7pt] (193,33.98778) circle[radius=0.7pt] (194,34.05808) circle[radius=0.7pt] (195,33.72320) circle[radius=0.7pt] (196,33.60294) circle[radius=0.7pt] (197,34.08176) circle[radius=0.7pt] (198,33.83341) circle[radius=0.7pt] (199,33.80883) circle[radius=0.7pt] (200,33.95786) circle[radius=0.7pt] (201,33.81984) circle[radius=0.7pt] (202,34.01862) circle[radius=0.7pt] (203,33.90003) circle[radius=0.7pt] (204,34.02112) circle[radius=0.7pt] (205,33.91789) circle[radius=0.7pt] (206,33.70694) circle[radius=0.7pt] (207,33.60089) circle[radius=0.7pt] (208,33.96838) circle[radius=0.7pt] (209,33.76048) circle[radius=0.7pt] (210,34.00323) circle[radius=0.7pt] (211,33.65408) circle[radius=0.7pt] (212,33.63549) circle[radius=0.7pt] (213,34.12691) circle[radius=0.7pt] (214,33.66422) circle[radius=0.7pt] (215,33.59901) circle[radius=0.7pt] (216,33.91299) circle[radius=0.7pt] (217,34.01008) circle[radius=0.7pt] (218,33.68362) circle[radius=0.7pt] (219,33.72205) circle[radius=0.7pt] (220,33.96768) circle[radius=0.7pt] (221,33.94240) circle[radius=0.7pt] (222,33.82537) circle[radius=0.7pt] (223,34.26784) circle[radius=0.7pt] (224,34.79389) circle[radius=0.7pt] (225,34.40202) circle[radius=0.7pt] (226,34.33280) circle[radius=0.7pt] (227,34.50282) circle[radius=0.7pt] (228,34.44448) circle[radius=0.7pt] (229,34.69120) circle[radius=0.7pt] (230,34.67165) circle[radius=0.7pt] (231,34.09773) circle[radius=0.7pt] (232,34.64221) circle[radius=0.7pt] (233,34.01187) circle[radius=0.7pt] (234,34.11002) circle[radius=0.7pt] (235,34.85139) circle[radius=0.7pt] (236,33.85021) circle[radius=0.7pt] (237,33.54221) circle[radius=0.7pt] (238,33.84416) circle[radius=0.7pt] (239,33.87213) circle[radius=0.7pt] (240,33.74925) circle[radius=0.7pt] (241,33.74464) circle[radius=0.7pt] (242,34.12435) circle[radius=0.7pt] (243,33.83235) circle[radius=0.7pt] (244,33.71530) circle[radius=0.7pt] (245,33.70266) circle[radius=0.7pt] (246,34.47872) circle[radius=0.7pt] (247,34.05411) circle[radius=0.7pt] (248,33.82825) circle[radius=0.7pt] (249,33.86790) circle[radius=0.7pt] (250,33.98694) circle[radius=0.7pt] (251,33.77379) circle[radius=0.7pt] (252,33.74957) circle[radius=0.7pt] (253,33.80339) circle[radius=0.7pt] (254,34.12202) circle[radius=0.7pt] (255,33.55744) circle[radius=0.7pt];
+\end{tikzpicture}\par
+{\small One dot per step. Five trials, each with 127 intervals.}
+\end{center}
+In four trials the last 32 intervals averaged slightly less than the first 32. Across trials the largest absolute difference between these two windows was 0.115 ms or less. This short range provides little evidence of a sustained increase. Longer outputs test whether the trend changes.
+
+\topic{Interpreting the gap}
+Median TPOT was 33.925 ms. The dense-weight proxy gives about 446 GB/s, compared with 483 GB/s when counting every stored parameter. The simple bandwidth model predicts about 9.75 ms per decode step. The measured interval is roughly 3.5 times that estimate. A trace is needed to distinguish launch gaps, cache copies, kernel efficiency and memory traffic.
+\end{document}
