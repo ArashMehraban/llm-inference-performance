@@ -175,4 +175,111 @@ In four trials the last 32 intervals averaged slightly less than the first 32. A
 
 \topic{Interpreting the gap}
 Median TPOT was 33.925 ms. The dense-weight proxy gives about 446 GB/s, compared with 483 GB/s when counting every stored parameter. The simple bandwidth model predicts about 9.75 ms per decode step. The measured interval is roughly 3.5 times that estimate. A trace is needed to distinguish launch gaps, cache copies, kernel efficiency and memory traffic.
+
+\newpage
+\pdfbookmark[1]{Beyond the classical Roofline model}{chapter6}
+\titleline{06\quad /\quad BEYOND THE CLASSICAL ROOFLINE MODEL}{Kernel-level performance, host dispatch,\\and execution dependencies in autoregressive inference}
+
+The pilot generated one token every 33.925 ms during warm decoding. At the midpoint of the measured context range, the one-read model in Section 3 predicts 9.752 ms. Where could the additional time arise? We first separate the cost of executing a sequence of different kernels from the cost of waiting between them.
+
+\topic{6.1\quad Compare the same unit of work}
+The 29.46 tokens/s in Section 5 includes prefill. For the decode-only comparison, invert the median trial mean over 127 decode steps. At batch one, this gives 29.48 tokens/s. Using the unrounded timings and decimal GB, the comparison is
+\begin{align*}
+ Q_{192} &= 15{,}136{,}194{,}560 + 192(147{,}456)
+           = 15{,}164{,}506{,}112\ \text{bytes},\\
+ T_{\rm model} &= Q_{192}/D \simeq 9.75209\ \text{ms},\\
+ \Delta T &= 33.92452-9.75209 \simeq 24.17243\ \text{ms}.
+\end{align*}
+The model assumes HBM supplies the specified bytes at peak bandwidth. Cache reuse can reduce that traffic, while temporary tensors and repeated reads can increase it. The residual alone cannot tell us how much time the GPU spent waiting.
+
+\topic{6.2\quad Why a single operational intensity can be misleading}
+Let $a_i=F_i/C$ and $b_i=Q_i/D$ be the ideal compute and transfer times for kernel $i$, using a consistent memory boundary and appropriate arithmetic peaks. Suppose the kernels execute serially and the same work and traffic are counted in both models. Then
+\[
+ T_{\rm serial}=\sum_i\max(a_i,b_i)\ \geq\ T_{\rm aggregate}=\max\!\left(\sum_i a_i,\sum_i b_i\right).
+\]
+Each maximum bounds both of its arguments, which proves the inequality after summation. Using $2\max(a,b)=a+b+|a-b|$ gives the exact difference
+\[
+ T_{\rm serial}-T_{\rm aggregate}
+ =\tfrac12\left(\sum_i |a_i-b_i|-\left|\sum_i(a_i-b_i)\right|\right).
+\]
+\note{\textbf{Worked example, illustrative only.} Two dependent kernels have compute and memory times of $(8,2)$ and $(2,8)$ microseconds. The aggregate estimate is 10 microseconds. The sequential estimate is 16 microseconds, even with zero dispatch delay. The difference vanishes when the same resource dominates every kernel.}
+
+\newpage
+\titleline{06\quad /\quad EXECUTION TIMELINE}{When does host dispatch delay a token?}
+\topic{6.3\quad A single-stream recurrence}
+Let $r_i$ denote the earliest time that kernel $i$ would be ready given submission and external dependencies, excluding the preceding kernel on its stream. Let $t_i$ be execution duration. Under an ideal work-conserving, single-stream schedule,
+\[
+ s_i=\max(r_i,e_{i-1}),\quad e_i=s_i+t_i,\quad
+ g_i=s_i-e_{i-1}=\max(0,r_i-e_{i-1}).
+\]
+The span from the first kernel start to the last completion is therefore
+\[
+ e_K-s_1=\sum_{i=1}^{K} t_i+\sum_{i=2}^{K}g_i.
+\]
+A host launch can overlap earlier device work. Adding every API duration to the GPU execution time double-counts that overlap. In practice the trace records API entry and return, while readiness can also depend on stream events and device scheduling.
+
+\begin{center}
+\begin{tikzpicture}[x=.86cm,y=1cm,font=\sffamily\small]
+\node[anchor=east] at (-.25,1.1) {Host API};
+\node[anchor=east] at (-.25,0) {GPU stream};
+\foreach \x/\y/\name in {0/1/A,2/3/B,9/10/C}{
+  \fill[ink] (\x,.85) rectangle (\y,1.35);
+  \node[white] at ({(\x+\y)/2},1.1) {\name};}
+\foreach \x/\y/\name in {1/5/A,5/8/B,10/13/C}{
+  \fill[sea] (\x,-.26) rectangle (\y,.26);
+  \node[white] at ({(\x+\y)/2},0) {Kernel \name};}
+\fill[orange!24] (8,-.26) rectangle (10,.26);
+\node at (9,0) {Gap};
+\draw[->,ink,dashed] (3,.85) -- (5,.28);
+\draw[->,ink,dashed] (10,.85) -- (10,.28);
+\draw[->,ink] (0,-.56) -- (13.5,-.56);
+\foreach \x in {0,1,3,5,8,10,13}{
+  \draw (\x,-.5) -- (\x,-.62);
+  \node[below] at (\x,-.62) {\x};}
+\node at (6.5,-1.28) {Illustrative time ($\mu$s)};
+\end{tikzpicture}
+
+{\small B is submitted while A runs. C arrives late. Between times 1 and 13 the GPU executes for 10 microseconds and waits for 2. The first host call is outside this span.}
+\end{center}
+
+\topic{6.4\quad Overlap across streams}
+For a chosen observation window $W$, clip each recorded kernel, copy and memset interval $I_j$ to that window. Define activity coverage and uncovered time by
+\[
+ A(W)=\left|\bigcup_j(I_j\cap W)\right|,\qquad G(W)=|W|-A(W).
+\]
+Overlapping intervals contribute only once. A kernel-only gap can contain a copy. Likewise, another process may run during a gap in this process's trace. A dependency graph gives a lower bound through its longest weighted path. Resource contention can further extend the actual schedule.
+
+\note{\textbf{Window discipline.} The analyzer uses the first and last recorded activities as endpoints for each coverage calculation. Kernel and all-activity spans may differ. Align the endpoints before subtracting gap totals or comparing them with CUDA-event timings.}
+
+\newpage
+\titleline{06\quad /\quad EXPERIMENT 3D}{How to test competing explanations}
+\topic{6.5\quad Control the measurement overhead}
+Reuse the pilot input and verify all 128 output IDs. The unprofiled process runs six pairs of 127-step decodes, alternating which mode comes first. Both modes use boundary events. One also records every step. For each pair $j$, compute
+\[
+ \delta_j=T_{\mathrm{events},j}-T_{\mathrm{boundary},j}.
+\]
+Report the median paired difference and the number of positive differences. The launcher's ratio of medians is a useful check, but it discards the pairing. Compare host submission time with the final synchronization wait. Both are parts of the host wall interval and can overlap device activity.
+
+\topic{6.6\quad Locate the gaps}
+After prefill and 56 decode steps, capture the next 16 steps at context lengths 185 through 200. These have mean length 192.5. Three untraced windows provide the comparison for one Nsight Systems capture in a second process. A change exceeding 10\% in time per step triggers review of profiler perturbation. This threshold is a diagnostic choice, not a confidence interval.
+
+\begin{tabularx}{\linewidth}{@{}p{.34\linewidth}X@{}}
+\toprule
+Trace observation & Interpretation and next test \\
+\midrule
+Next launch API begins after the prior kernel ends &
+Inspect the host thread before the call. A late API is consistent with dispatch delay. Python attribution needs a CPU trace. \\
+Launch returns before prior work ends &
+Inspect queue depth, dependencies and other streams. An early return alone cannot prove device readiness. \\
+Many short concatenation kernels &
+Compare dynamic and preallocated caches at fixed output IDs and attention backend. Tensor copies can execute as kernels. \\
+High kernel coverage and slow decode &
+Collect permitted hardware counters for dominant kernels. Check DRAM traffic, achieved bandwidth and SM activity before naming a bottleneck. \\
+\bottomrule
+\end{tabularx}
+
+\topic{6.7\quad Bound the cache-copy hypothesis}
+At 192 positions the logical KV cache occupies 27 MiB. Reading and writing it once more moves 54 MiB, about 0.37\% of the dense weight bytes. At peak HBM bandwidth that additional traffic would take about 0.036 ms. Small transfers and repeated dispatch can cost more. A matched cache experiment can isolate their combined effect.
+
+{\small\textbf{Methods and status.} See \href{https://doi.org/10.1145/1498765.1498785}{Williams, Waterman and Patterson (2009), Roofline}, and NVIDIA's \href{https://developer.nvidia.com/blog/understanding-the-visualization-of-overhead-and-latency-in-nsight-systems/}{guide to launch latency and overhead}. Experiment 3D tests these hypotheses. No trace results have been assumed.}
 \end{document}
