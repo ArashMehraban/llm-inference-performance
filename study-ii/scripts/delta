@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Study II workstation launcher. Install as scripts/delta.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+usage() {
+cat <<'HELP'
+bash scripts/delta init | sync | setup | download | stage | inspect | cpu | gpu [--gpus 1] | baseline
+bash scripts/delta topology --gpus 1|2|4|8
+bash scripts/delta status|wait|fetch [latest|JOBID]
+bash scripts/delta history
+wait follows one job through accounting and fetches its logs, including failures.
+latest selects the highest Study II job ID submitted in the last 14 days.
+GPU validation uses one A100. Topology only reports visible devices and links.
+HELP
+}
+fail() { echo "$*" >&2; exit 2; }
+case ${1:-help} in help|-h|--help) usage; exit 0;; esac
+[[ -f scripts/config.local ]] || fail "Copy scripts/config.example to scripts/config.local first"
+source scripts/config.local
+for value in "$DELTA_USER" "$DELTA_PROJECT"; do
+  [[ $value =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ && $value != YOUR_* ]] || fail "Check config.local"
+done
+remote="$DELTA_USER@login.delta.ncsa.illinois.edu"
+root="/projects/$DELTA_PROJECT/$DELTA_USER/llm-inference"
+history_rows() {
+  ssh "$remote" "sacct -X -n -P -u $DELTA_USER -S now-14days --name=check3a,qwen3a,topo3a,qwen3b,s2setup,s2download,s2stage,s2inspect -o JobIDRaw,JobName,State,Elapsed,Partition,ExitCode,NodeList" |
+    awk -F'|' '$1~/^[0-9]+$/ && $2~/^(check3a|qwen3a|topo3a|qwen3b|s2setup|s2download|s2stage|s2inspect)$/' | sort -t'|' -k1,1nr
+}
+resolve_job() {
+  if [[ $1 == latest ]]; then
+    local rows
+    rows=$(history_rows)
+    job=${rows%%|*}
+    [[ -n $job ]] || fail "No Study II jobs in accounting yet. Use the numeric job ID."
+  else
+    job=$1
+  fi
+  [[ $job =~ ^[0-9]+$ ]] || fail "Specify latest or a numeric job ID."
+}
+inspect_job() {
+  local row
+  row=$(ssh "$remote" "set -o pipefail; row=\$(squeue -h -u $DELTA_USER -o '%i|%j|%T|%M|%P|%R' | awk -F'|' '\$1==$job {print; found=1}' ) || exit 1; if [ -n \"\$row\" ]; then echo \"\$row\"; else sacct -X -n -P -u $DELTA_USER -j $job -o JobIDRaw,JobName,State,Elapsed,Partition,ExitCode; fi")
+  row=$(awk -F'|' -v id="$job" '$1==id {print; exit}' <<< "$row")
+  [[ -n $row ]] || fail "Job $job not visible. Retry after accounting catches up."
+  IFS='|' read -r id name state elapsed partition detail <<< "$row"
+  [[ $name =~ ^(check3a|qwen3a|topo3a|qwen3b|s2setup|s2download|s2stage|s2inspect)$ ]] || fail "Job $job is not a Study II job."
+  printf '%s  %s  %s  %s  %s  %s\n' "$id" "$name" "$state" "$elapsed" "$partition" "$detail"
+}
+fetch_job() {
+  local tag=3a
+  if [[ $name == qwen3b ]]; then tag=3b; fi
+  case $name in s2setup|s2download|s2stage|s2inspect) tag=${name#s2};; esac
+  mkdir -p results
+  rsync -az --include='/logs/' --include='/logs/slurm/' --include="/logs/slurm/$tag-$job.*" --include='/results/' --include='/results/raw/' --include="/results/raw/$tag-$job.json" --exclude='*' "$remote:$root/" results/
+  tail -n 12 results/logs/slurm/"$tag-$job".{out,err}
+  if [[ $name =~ ^qwen3[ab]$ && $state == COMPLETED ]]; then
+    local path=results/results/raw/$tag-$job.json
+    [[ -s $path ]] || fail "Missing result $path. Retry fetch $job."
+    echo "$path"
+  fi
+}
+submit() {
+  local reply
+  reply=$(ssh "$remote" "cd $root && sbatch --parsable $1")
+  local number=${reply%%;*}
+  [[ $number =~ ^[0-9]+$ ]] || fail "Unexpected reply: $reply. Check history before retrying."
+  echo "Submitted batch job $number"
+  echo "bash scripts/delta wait $number"
+}
+case ${1:-help} in
+  init)
+    ssh "$remote" "mkdir -p $root/study_ii $root/logs/slurm $root/configs $root/results/raw" ;;
+  setup|download|stage|inspect)
+    opts="-A ${DELTA_PROJECT}-delta-cpu -p cpu -c 4 --mem=8G -t 01:00:00"
+    if [[ $1 == inspect ]]; then
+      opts="-A ${DELTA_PROJECT}-delta-gpu -p gpuA100x8 -c 8 --mem=32G --gpus-per-node=1 -t 00:10:00"
+    fi
+    submit "-J s2$1 $opts -o logs/slurm/$1-%j.out -e logs/slurm/$1-%j.err study_ii/slurm/prepare.sbatch $1" ;;
+  sync)
+    rsync -az --exclude=__pycache__ --exclude=config.local --exclude="*.backup" src experiments configs tests slurm scripts "$remote:$root/study_ii/"
+    echo "Synced Study II source." ;;
+  cpu)
+    submit "-J check3a -A ${DELTA_PROJECT}-delta-cpu -p cpu -c 4 --mem=8G -t 00:15:00 study_ii/slurm/3a.sbatch cpu" ;;
+  baseline)
+    submit "-J qwen3b -A ${DELTA_PROJECT}-delta-gpu -p gpuA100x8 -c 8 --mem=48G --gpus-per-node=1 -t 00:10:00 study_ii/slurm/3b.sbatch" ;;
+  gpu|topology)
+    n=1
+    if (( $# != 1 )); then
+      [[ $# == 3 && $2 == --gpus && $3 =~ ^(1|2|4|8)$ ]] || fail "Use --gpus 1, 2, 4 or 8."
+      n=$3
+    fi
+    if [[ $1 == gpu ]]; then
+      [[ $n == 1 ]] || fail "3A requires one GPU. For a hardware probe use topology --gpus $n."
+      submit "-J qwen3a -A ${DELTA_PROJECT}-delta-gpu -p gpuA100x4,gpuA100x8 -c 8 --mem=48G --gpus-per-node=1 -t 00:10:00 study_ii/slurm/3a.sbatch gpu"
+    else
+      submit "-J topo3a -A ${DELTA_PROJECT}-delta-gpu -p gpuA100x8 -N1 -n1 -c 8 --mem=16G --gpus-per-node=$n -t 00:03:00 -o logs/slurm/3a-%j.out -e logs/slurm/3a-%j.err --wrap='set -e; hostname; nvidia-smi -L; nvidia-smi topo -m; nvidia-smi nvlink -s'"
+    fi ;;
+  history)
+    echo 'JobID|Name|State|Elapsed|Partition|ExitCode|Nodes'
+    history_rows ;;
+  wait|status|fetch)
+    resolve_job "${2:-latest}"
+    while true; do
+      inspect_job
+      [[ $1 != status ]] || exit 0
+      case $state in
+        COMPLETED|FAILED|CANCELLED*|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|BOOT_FAIL|DEADLINE|PREEMPTED|REVOKED|SPECIAL_EXIT)
+          fetch_job
+          [[ $state == COMPLETED ]] || exit 1
+          break ;;
+        *)
+          [[ $1 == wait ]] || fail "Still active. Use bash scripts/delta wait $job"
+          sleep 30 ;;
+      esac
+    done ;;
+  help|-h|--help) usage ;;
+  *) usage; exit 2 ;;
+esac

@@ -1,0 +1,5 @@
+prompt_length: 128
+new_tokens: 128
+seed: 42
+warmups: 2
+repeats: 5

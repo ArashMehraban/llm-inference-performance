@@ -1,0 +1,3 @@
+# Copy to scripts/config.local on the workstation. No secrets here.
+DELTA_USER=YOUR_USERNAME
+DELTA_PROJECT=YOUR_PROJECT_CODE

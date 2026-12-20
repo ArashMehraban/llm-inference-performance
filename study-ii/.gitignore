@@ -1,0 +1,17 @@
+.env*
+*.local
+*.backup
+__pycache__/
+*.pyc
+*.aux
+*.out
+*.log
+*.err
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+logs/
+environment/
+results/
+models/
+.venv/

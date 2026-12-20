@@ -1,0 +1,5 @@
+revision: b968826d9c46dd6066d109eabc6255188de91218
+parameters: 8190735360
+prompt: "What is 17 times 19? Respond with only the integer."
+expected: "323"
+max_new_tokens: 128
