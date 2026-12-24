@@ -27,10 +27,10 @@ framesep=5pt,xleftmargin=6pt,xrightmargin=6pt,upquote=true}
 \begin{document}
 \titleline{01\quad /\quad ANALYTICAL PLAN}{Performance characterization and scalability}
 {\Large\sffamily Qwen3-8B inference on NVIDIA A100}\par
-Arash Mehraban, Ph.D.\quad /\quad 20 December 2026\quad /\quad Working draft
+Arash Mehraban, Ph.D.\quad /\quad 24 December 2026\quad /\quad Working draft
 
 \topic{Research question}
-How much of the cost of generating a token can be amortized across independent requests before the KV cache, kernel execution or communication limits throughput? A controlled one-GPU study precedes any claim about replica or tensor-parallel scaling. This draft records predictions before analyzing the pilot. Section 5 adds the measured 3B pilot after the analytical predictions. Experiment 3C remains prospective.
+How much of the cost of generating a token can be amortized across independent requests before the KV cache, kernel execution or communication limits throughput? A controlled one-GPU study precedes any claim about replica or tensor-parallel scaling. Sections 2--4 preserve the original predictions. Sections 7--8 compare the batch sweep with the trace and define the CUDA Graph test.
 
 \topic{Reference machine and model}
 The target host class has eight A100 GPUs. Each pilot or sweep worker requests one A100-SXM4-40GB. The inspection found 108 SMs, compute capability 8.0 and 39.494 GiB visible to PyTorch. Treat the assigned CPU set and host as run-level variables. Other jobs can share a node.
@@ -195,7 +195,8 @@ The model assumes HBM supplies the specified bytes at peak bandwidth. Cache reus
 \topic{6.2\quad Why a single operational intensity can be misleading}
 Let $a_i=F_i/C$ and $b_i=Q_i/D$ be the ideal compute and transfer times for kernel $i$, using a consistent memory boundary and appropriate arithmetic peaks. Suppose the kernels execute serially and the same work and traffic are counted in both models. Then
 \[
- T_{\rm serial}=\sum_i\max(a_i,b_i)\ \geq\ T_{\rm aggregate}=\max\!\left(\sum_i a_i,\sum_i b_i\right).
+ T_{\rm serial}=\sum_i\max(a_i,b_i)\ \geq\ 
+ T_{\rm aggregate}=\max\!\left(\sum_i a_i,\sum_i b_i\right).
 \]
 Each maximum bounds both of its arguments, which proves the inequality after summation. Using $2\max(a,b)=a+b+|a-b|$ gives the exact difference
 \[
@@ -281,5 +282,62 @@ Collect permitted hardware counters for dominant kernels. Check DRAM traffic, ac
 \topic{6.7\quad Bound the cache-copy hypothesis}
 At 192 positions the logical KV cache occupies 27 MiB. Reading and writing it once more moves 54 MiB, about 0.37\% of the dense weight bytes. At peak HBM bandwidth that additional traffic would take about 0.036 ms. Small transfers and repeated dispatch can cost more. A matched cache experiment can isolate their combined effect.
 
-{\small\textbf{Methods and status.} See \href{https://doi.org/10.1145/1498765.1498785}{Williams, Waterman and Patterson (2009), Roofline}, and NVIDIA's \href{https://developer.nvidia.com/blog/understanding-the-visualization-of-overhead-and-latency-in-nsight-systems/}{guide to launch latency and overhead}. Experiment 3D tests these hypotheses. No trace results have been assumed.}
+{\small\textbf{Methods and status.} See \href{https://doi.org/10.1145/1498765.1498785}{Williams, Waterman and Patterson (2009), Roofline}, and NVIDIA's \href{https://developer.nvidia.com/blog/understanding-the-visualization-of-overhead-and-latency-in-nsight-systems/}{guide to launch latency and overhead}. Section 8 reports the capture and its timing controls.}
+\newpage
+\titleline{07\quad /\quad EXPERIMENT 3C}{What scales when we batch requests?}
+One A100 generated 64 sequences in 5.00 s, compared with 4.44 s for one sequence. Each sequence had 128 prompt tokens and 128 output tokens. The median time per batched decode step stayed between 34.36 and 35.03 ms across all seven batch sizes.
+
+\topic{7.1\quad Separate generation from decoding}
+Each row gives medians across five trials. Generation rate counts $128B$ outputs over synchronized wall time. Decode rate counts $B$ outputs per batched step, averaged over the 127 steps following the first token. TTFT was measured separately. All times below are in milliseconds.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Aggregate tokens/s}&\multicolumn{2}{c}{Decode step (ms)}&\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+$B$ & Generation & Decode & Median & Trial range & TTFT\\\midrule
+1 & 28.81 & 28.83 & 34.69 & 34.42--34.79 & 37.39\\
+2 & 57.35 & 57.37 & 34.86 & 34.81--34.88 & 36.59\\
+4 & 113.82 & 114.17 & 35.03 & 34.98--35.13 & 48.64\\
+8 & 226.20 & 229.00 & 34.93 & 34.73--34.98 & 90.51\\
+16 & 451.04 & 465.00 & 34.41 & 34.38--34.51 & 170.51\\
+32 & 871.66 & 929.18 & 34.44 & 34.37--34.66 & 323.33\\
+64 & 1,639.08 & 1,862.50 & 34.36 & 34.31--34.45 & 630.63\\
+\bottomrule
+\end{tabular}
+\end{center}
+At $B=64$, aggregate generation rose $56.9\times$ and decode rate rose $64.6\times$. Each sequence still waited roughly 34 ms between tokens. TTFT grew by 593 ms, close to the 555 ms increase in total wall time. The separate TTFT trial prevents an exact additive decomposition.
+
+\topic{7.2\quad A test of the constant-bandwidth explanation}
+At $S=192$, Section 3 predicts $Q(B)=15.136+0.02831B$ decimal GB per step. If all of these bytes reached HBM at a constant achieved bandwidth and transfers determined latency, the batch-one result would predict
+\[
+ t_{64}=34.69\,\frac{Q(64)}{Q(1)}\simeq38.77\ \mathrm{ms}.
+\]
+The measured median was 34.36 ms. The corresponding modeled bytes per wall second rose from 437 to 493 GB/s. More efficient transfers at larger batches, different physical traffic or overlap with host work could explain this discrepancy. Hardware counters would help separate them.
+
+\note{\textbf{Scope.} Campaign \cmd{3c-25518587-3f3a24d7f7acebb1} passed all 18 cases (90 trials, 27,750 step intervals). The batch sweep ran on one host. Ranges describe five trials on that allocation. Steps within a trial are correlated. The separate 3B pilot is excluded from these medians.}
+
+\newpage
+\titleline{08\quad /\quad HOST DISPATCH}{Two mechanisms can produce the same slope}
+Let $H$ denote the wall time needed to supply one step's operations at the sustained host issue rate, excluding waits for GPU completion. Let $G$ denote the device execution time with work ready to run. Under ideal overlap the step period approaches $\max(H,G)$. Dependencies can expose additional delays.
+
+\topic{8.1\quad A workload-dependent Roofline ceiling}
+With useful work $F=F_{\rm step}$, modeled bytes $Q$ and $I=F/Q$, the idealized application rate satisfies
+\[
+ P_{\rm app}\leq\min\{C,\,DI,\,F/H\},\qquad
+ P_{\rm host}=\frac{F}{H}=I\frac{Q}{H}.
+\]
+This bound assumes the specified traffic crosses the HBM interface. If $Q/H$ is constant, the host ceiling and bandwidth ceiling both have unit slope on logarithmic axes. In 3C the modeled $Q$ grows with batch size, so parallelism is approximate even for constant $H$. The measured wall time cannot independently establish $H$.
+
+The host and device exchange dominance at $H=G$. The ideal device ridge occurs at $F/C=Q/D$. Neither equality implies the other. A device transition can occur while host submission still sets the observed step time.
+
+\topic{8.2\quad Evidence from the 3D trace}
+Job 25539273 captured 33,168 kernels over 16 decode steps. Of 534.81 ms between kernels, 519.31 ms (97.1\%) preceded kernels whose associated launch API began after the preceding kernel ended. This supports investigating late submission. The classification assigns the entire gap to a category, so it cannot quantify recoverable host time.
+
+The matched window rose from 34.39 to 51.95 ms per step under capture ($+51.1\%$). Nsight also warned of possible missing CUDA and NVTX events. The 65.05\% kernel gap fraction describes this trace alone. The unprofiled host contribution remains unknown.
+
+\topic{8.3\quad A prediction for Experiment 3E}
+Compare eager static decoding (E2) with graph replay (E3) at $B=1,2,4,8$. Require identical tokens and KV contents. Report $T_{\rm E2}/T_{\rm E3}$ for decode, host submission time and final wait. A diminishing speedup would support increasing overlap. A speedup alone cannot identify Python's share or locate a crossover at larger batches.
+
+\note{E1 uses a dynamic cache. Comparing E1 with E2 includes masking, attention backend and traffic differences. Report numerical divergence separately. No 3E outcomes enter this prediction.}
 \end{document}
